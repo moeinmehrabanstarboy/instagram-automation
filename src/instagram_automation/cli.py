@@ -6,12 +6,12 @@ import logging
 import sys
 from pathlib import Path
 
-from instagram_automation.config import Settings
 from instagram_automation.analytics import InstagramAnalytics
+from instagram_automation.config import Settings
 from instagram_automation.database import PostgresStore
 from instagram_automation.pipeline import MIGRATION, run_once
-from instagram_automation.recovery import recover_pending
 from instagram_automation.preflight import run_preflight
+from instagram_automation.recovery import recover_pending
 
 
 def parser() -> argparse.ArgumentParser:
