@@ -33,23 +33,23 @@ jobs:
           import base64
           import pathlib
           import shutil
-          import zipfile
+          import tarfile
 
           bootstrap = pathlib.Path("bootstrap")
           parts = sorted(bootstrap.glob("source-*.b64"))
-          if len(parts) != 6:
-              raise SystemExit(f"Expected 6 source chunks, found {len(parts)}")
+          if len(parts) != 9:
+              raise SystemExit(f"Expected 9 source chunks, found {len(parts)}")
 
           encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
           archive = base64.b64decode(encoded, validate=True)
-          archive_path = pathlib.Path("/tmp/instagram-automation-v1.zip")
+          archive_path = pathlib.Path("/tmp/instagram-automation-v1.tar.gz")
           archive_path.write_bytes(archive)
 
-          with zipfile.ZipFile(archive_path) as zf:
-              bad = zf.testzip()
-              if bad:
-                  raise SystemExit(f"Corrupt archive member: {bad}")
-              zf.extractall("/tmp/instagram-automation-import")
+          with tarfile.open(archive_path, "r:gz") as tf:
+              members = tf.getmembers()
+              if not members or any(pathlib.PurePosixPath(m.name).is_absolute() or ".." in pathlib.PurePosixPath(m.name).parts for m in members):
+                  raise SystemExit("Unsafe or empty tar archive")
+              tf.extractall("/tmp/instagram-automation-import", filter="data")
 
           source = pathlib.Path("/tmp/instagram-automation-import/instagram-automation")
           if not source.is_dir() or not (source / "pyproject.toml").is_file():
