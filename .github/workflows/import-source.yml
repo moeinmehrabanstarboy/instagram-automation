@@ -41,9 +41,13 @@ jobs:
           import zipfile
 
           bootstrap = pathlib.Path("bootstrap")
-          archive_path = bootstrap / "source.zip"
-          if not archive_path.is_file():
-              raise SystemExit("Missing bootstrap/source.zip; upload the recovered v1 ZIP first")
+          archive_candidates = (
+              bootstrap / "source.zip",
+              bootstrap / "instagram-automation-v1.zip",
+          )
+          archive_path = next((candidate for candidate in archive_candidates if candidate.is_file()), None)
+          if archive_path is None:
+              raise SystemExit("Missing source archive; expected bootstrap/source.zip or bootstrap/instagram-automation-v1.zip")
           expected = (bootstrap / "SHA256").read_text(encoding="ascii").strip()
           actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
           if actual != expected:
