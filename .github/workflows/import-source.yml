@@ -43,8 +43,8 @@ jobs:
 
           bootstrap = pathlib.Path("bootstrap")
           parts = sorted(bootstrap.glob("source-*.b64"))
-          if len(parts) != 35:
-              raise SystemExit(f"Expected 35 source chunks, found {len(parts)}")
+          if len(parts) != 39:
+              raise SystemExit(f"Expected 39 source chunks, found {len(parts)}")
 
           encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
           archive = base64.b64decode(encoded, validate=True)
