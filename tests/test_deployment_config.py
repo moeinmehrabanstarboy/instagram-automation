@@ -65,7 +65,7 @@ def test_recovery_workflow_is_scheduled_and_shares_publish_concurrency():
     )
     assert "schedule" in workflow["on"]
     assert workflow["concurrency"]["group"] == "truth-trail-publishing"
-    assert workflow["jobs"]["recover"]["steps"][0]["with"]["ref"] == "development"
+    assert workflow["jobs"]["recover"]["steps"][0]["with"]["ref"] == "main"
     assert "truth-trail recover" in "\n".join(
         step.get("run", "") for step in workflow["jobs"]["recover"]["steps"]
     )
@@ -99,7 +99,7 @@ def test_cloudflare_primary_and_github_fallback_schedules_are_offset():
     assert dispatcher["triggers"]["crons"] == ["17 * * * *"]
     assert dispatcher["vars"]["TIMEZONE"] == "Europe/Berlin"
     assert workflow["on"]["schedule"][0]["cron"] == "53 7 * * *"
-    assert "development" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "main" in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 def test_content_pipeline_does_not_upload_public_artifacts():
