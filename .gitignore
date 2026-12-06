@@ -1,0 +1,39 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Runtime artifacts and logs
+.artifacts/
+*.log
+*.dump
+*.dump.gpg
+*.sql.gz
+*.backup
+*.gpg
+*.age
+
+# Tooling and build output
+node_modules/
+.wrangler/
+dist/
+build/
+.DS_Store
+Thumbs.db

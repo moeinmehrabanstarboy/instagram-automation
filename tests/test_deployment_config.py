@@ -1,0 +1,180 @@
+from pathlib import Path
+import tomllib
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_ci_workflow_has_no_publish_secrets_or_privileged_pull_request_trigger():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert "pull_request" in workflow["on"]
+    assert workflow["permissions"]["contents"] == "read"
+    ci_text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    import re
+    referenced_secrets = re.findall(r"secrets\.([A-Z0-9_]+)", ci_text)
+    assert referenced_secrets == ["NOTIFICATION_WEBHOOK_URL"]
+    assert all(f"secrets.{name}" not in ci_text for name in (
+        "DATABASE_URL", "INSTAGRAM_ACCESS_TOKEN", "SUPABASE_SERVICE_ROLE_KEY",
+        "GEMINI_API_KEY", "META_APP_SECRET",
+    ))
+
+
+def test_content_workflow_runs_only_from_schedule_or_manual_dispatch():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/content-pipeline.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert "schedule" in workflow["on"]
+    assert workflow["on"]["schedule"][0]["cron"] == "53 7 * * *"
+    assert "workflow_dispatch" in workflow["on"]
+    assert workflow["jobs"]["run-content-pipeline"]["steps"][0]["with"]["ref"] == "development"
+
+
+def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
+    for path in [
+        ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml",
+        ROOT / "cloudflare/workers/admin-dashboard/wrangler.toml",
+    ]:
+        config = tomllib.loads(path.read_text(encoding="utf-8"))
+        assert config["name"].startswith("truth-trail-")
+    dispatcher = tomllib.loads(
+        (ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml").read_text(encoding="utf-8")
+    )
+    assert dispatcher["triggers"]["crons"]
+
+
+def test_ci_runs_cloudflare_worker_tests_and_uses_node_22():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    steps = workflow["jobs"]["test"]["steps"]
+    combined = "\n".join(step.get("run", "") for step in steps)
+    assert "node --test tests/cloudflare_workers.test.mjs" in combined
+    assert any(step.get("with", {}).get("node-version") == "22" for step in steps)
+
+
+def test_recovery_workflow_is_scheduled_and_shares_publish_concurrency():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/recovery.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert "schedule" in workflow["on"]
+    assert workflow["concurrency"]["group"] == "truth-trail-publishing"
+    assert workflow["jobs"]["recover"]["steps"][0]["with"]["ref"] == "development"
+    assert "truth-trail recover" in "\n".join(
+        step.get("run", "") for step in workflow["jobs"]["recover"]["steps"]
+    )
+
+
+def test_database_backup_workflow_encrypts_before_private_upload():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/database-backup.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert "schedule" in workflow["on"]
+    steps = workflow["jobs"]["backup"]["steps"]
+    script = "\n".join(step.get("run", "") for step in steps)
+    workflow_text = (ROOT / ".github/workflows/database-backup.yml").read_text(encoding="utf-8")
+    assert "pg_dump" in script
+    assert "--symmetric --cipher-algo AES256" in script
+    assert "truth-trail-private-backups" in workflow_text
+    assert "BACKUP_ENCRYPTION_PASSPHRASE" in workflow_text
+    assert "x-upsert: true" in script
+    assert "permissions:" in workflow_text and "contents: read" in workflow_text
+
+
+def test_cloudflare_primary_and_github_fallback_schedules_are_offset():
+    dispatcher = tomllib.loads(
+        (ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml").read_text(encoding="utf-8")
+    )
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/content-pipeline.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert dispatcher["triggers"]["crons"] == ["17 * * * *"]
+    assert dispatcher["vars"]["TIMEZONE"] == "Europe/Berlin"
+    assert workflow["on"]["schedule"][0]["cron"] == "53 7 * * *"
+    assert "development" in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def test_content_pipeline_does_not_upload_public_artifacts():
+    workflow = Path(".github/workflows/content-pipeline.yml").read_text(encoding="utf-8")
+    assert "actions/upload-artifact" not in workflow
+    assert "not uploaded as public workflow artifacts" in workflow.lower()
+    recovery = (ROOT / ".github/workflows/recovery.yml").read_text(encoding="utf-8")
+    assert "actions/upload-artifact" not in recovery
+
+
+def test_backup_verification_is_weekly_and_checks_integrity_without_restore():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/backup-verify.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert workflow["on"]["schedule"][0]["cron"] == "41 2 * * 1"
+    assert "python scripts/backup_tool.py verify" in "\n".join(
+        step.get("run", "") for step in workflow["jobs"]["verify"]["steps"]
+    )
+    assert "restore" not in " ".join(
+        step.get("run", "") for step in workflow["jobs"]["verify"]["steps"]
+    )
+
+
+def test_backup_workflow_uses_environment_password_not_database_url_argument():
+    workflow = (ROOT / ".github/workflows/database-backup.yml").read_text(encoding="utf-8")
+    assert "PGPASSWORD" in workflow
+    assert "--dbname \"$PGDATABASE\"" in workflow
+    assert 'pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL"' not in workflow
+    assert ".public == false" in workflow
+
+
+def test_dependency_security_workflow_is_scheduled_and_secret_free():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/security-audit.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    assert workflow["on"]["schedule"][0]["cron"] == "19 4 * * 6"
+    commands = "\n".join(step.get("run", "") for step in workflow["jobs"]["dependency-audit"]["steps"])
+    assert "pip-audit" in commands
+    assert "validate_public_repo.py" in commands
+    assert workflow["permissions"]["contents"] == "read"
+
+
+def test_dependabot_updates_python_and_github_actions_weekly():
+    config = yaml.load((ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    ecosystems = {item["package-ecosystem"]: item for item in config["updates"]}
+    assert ecosystems["pip"]["schedule"]["interval"] == "weekly"
+    assert ecosystems["github-actions"]["schedule"]["interval"] == "weekly"
+
+
+def test_automated_workflows_send_privacy_safe_failure_notifications():
+    for workflow_name in ("content-pipeline.yml", "recovery.yml"):
+        workflow_text = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+        workflow = yaml.load(workflow_text, Loader=yaml.BaseLoader)
+        steps = workflow["jobs"]["run-content-pipeline" if workflow_name == "content-pipeline.yml" else "recover"]["steps"]
+        notify_step = next(step for step in steps if step.get("name") == "Send a privacy-safe failure notification")
+        assert "failure()" in notify_step["if"]
+        assert "notify_workflow_failure.py" in notify_step["run"]
+        notifier = (ROOT / "scripts/notify_workflow_failure.py").read_text(encoding="utf-8")
+        assert "GITHUB_RUN_ID" in notifier and "GITHUB_RUN_ATTEMPT" in notifier
+        assert "content" not in notify_step["run"].lower()
+        assert "NOTIFICATION_WEBHOOK_URL" in workflow_text
+
+
+def test_manual_live_preflight_is_read_only_and_forces_dry_run():
+    workflow_text = (ROOT / ".github/workflows/preflight.yml").read_text(encoding="utf-8")
+    workflow = yaml.load(workflow_text, Loader=yaml.BaseLoader)
+    assert "workflow_dispatch" in workflow["on"]
+    assert workflow["permissions"]["contents"] == "read"
+    assert workflow["env"]["PUBLISH_ENABLED"] == "false"
+    assert workflow["env"]["DRY_RUN"] == "true"
+    commands = "\n".join(
+        step.get("run", "") for step in workflow["jobs"]["preflight"]["steps"]
+    )
+    assert "truth-trail preflight --remote" in commands
+    assert "media_publish" not in commands
+    assert "truth-trail run" not in commands

@@ -1,0 +1,137 @@
+# راهنمای عملیات و راه‌اندازی — ردپای حقیقت
+
+این راهنما ترتیب ایمن راه‌اندازی نسخه اول را مشخص می‌کند. کد عمومی است؛ دیتابیس، پرونده‌ها، توکن‌ها، Backupها و فایل‌های منبع خصوصی می‌مانند. هیچ مرحله‌ای نیازمند VPS یا روشن‌ماندن کامپیوتر مدیر نیست.
+
+## ۱. ساخت مخزن و شاخه توسعه
+
+1. در GitHub مخزن `instagram-automation` را با Visibility برابر `Public` بساز.
+2. برای جلوگیری از تداخل تاریخچه، هنگام ایجاد مخزن README، License و `.gitignore` را GitHub مقداردهی نکن؛ فایل‌های پروژه این موارد را دارند.
+3. پس از Push اولیه، شاخه `development` را شاخه پیش‌فرض کن. Workflowهای زمان‌بندی‌شده باید روی شاخه پیش‌فرض فعال باشند.
+4. شاخه `main` را برای نسخه پایدار نگه دار و تا تأیید مدیر آن را تغییر نده.
+5. در تنظیمات Actions، اجرای Workflowها را فعال کن. Workflowهای Pull Request نباید به Secrets دسترسی داشته باشند.
+
+## ۲. ساخت Supabase
+
+دو Bucket مستقل بساز:
+
+| نام | دسترسی | محتوا |
+|---|---|---|
+| `truth-trail-media` | Public | فقط JPEG و MP4 نهایی که قرار است Meta از URL آن بخواند |
+| `truth-trail-private-backups` | Private | فقط Dump رمزگذاری‌شده، checksum و manifest |
+
+- هیچ سند پرونده، RSS خام، پیش‌نویس مسدودشده یا اطلاعات قربانی در Bucket عمومی قرار نده.
+- کلید `service_role` فقط در GitHub Secrets و محیط Worker مجاز نگهداری شود؛ در مرورگر، مخزن، Issue یا لاگ قرار نگیرد.
+- اتصال PostgreSQL باید TLS داشته باشد (`sslmode=require` یا سخت‌گیرانه‌تر).
+- Migration را از Runner امن یا محیط محلی مورد اعتماد اجرا کن: `truth-trail migrate`.
+- برای دسترسی مستقیم از مرورگر، هیچ Policy عمومی برای جدول‌ها اضافه نکن. داشبورد از سمت Worker و با کلید سروری فقط داده‌های تجمیعی را می‌خواند.
+
+## ۳. تنظیم GitHub Secrets و Variables
+
+### Secrets لازم
+
+| Secret | محل مصرف |
+|---|---|
+| `DATABASE_URL` | PostgreSQL با SSL |
+| `SUPABASE_URL` | ریشه HTTPS پروژه |
+| `SUPABASE_SERVICE_ROLE_KEY` | آپلود رسانه و عملیات سروری Supabase |
+| `INSTAGRAM_USER_ID` | شناسه Professional Instagram |
+| `INSTAGRAM_ACCESS_TOKEN` | Page Access Token مجاز Meta |
+| `BACKUP_ENCRYPTION_PASSPHRASE` | رمزگذاری Backup؛ حداقل ۳۲ نویسه تصادفی |
+| `CLOUDFLARE_API_TOKEN` | استقرار Workerها؛ فقط مجوز Worker Scripts موردنیاز |
+| `CLOUDFLARE_ACCOUNT_ID` | شناسه حساب Cloudflare |
+
+اختیاری:
+- `GEMINI_API_KEY`: بدون این کلید، محتوای آموزشی قالب‌محور محلی فعال است.
+- `NOTIFICATION_WEBHOOK_URL`: مقصد HTTPS برای اعلان وضعیت شکست، فقط با فراداده عملیاتی.
+
+### Variables لازم/اختیاری
+
+| Variable | مقدار |
+|---|---|
+| `META_GRAPH_API_VERSION` | نسخه Graph API پشتیبانی‌شده در برنامه Meta |
+| `SUPABASE_MEDIA_BUCKET` | `truth-trail-media` |
+| `SUPABASE_BACKUP_BUCKET` | `truth-trail-private-backups` |
+| `GEMINI_MODEL` | شناسه مدل فعال و قابل استفاده در حساب |
+| `RSS_FEEDS` | فیدهای معتبر HTTPS، با ویرگول جدا شوند؛ اختیاری |
+| `PUBLISH_ENABLED` | در راه‌اندازی `false` |
+| `DRY_RUN` | در راه‌اندازی `true` |
+| `PUBLISH_FORMAT` | `carousel` یا `reel` |
+| `INSTAGRAM_INSIGHT_METRICS` | فقط metricهای مجاز برای نسخه API/نوع رسانه |
+
+هرگز مقادیر Secret را در فایل `.env.example`، Commit، Issue یا گزارش Workflow قرار نده.
+
+## ۴. استقرار زمان‌بند Cloudflare
+
+برای Worker زمان‌بندی، یک GitHub App اختصاصی بساز و فقط روی همین مخزن نصب کن. حداقل مجوزهای لازم آن `Actions: Read and write` و `Contents: Read` است. سپس در Worker `daily-dispatch` این Secrets را ثبت کن:
+
+- `GITHUB_APP_ID`
+- `GITHUB_INSTALLATION_ID`
+- `GITHUB_APP_PRIVATE_KEY`
+- `GITHUB_REPOSITORY` با قالب `owner/instagram-automation`
+- `MANUAL_TRIGGER_TOKEN` با حداقل ۳۲ نویسه تصادفی
+- در صورت نیاز `NOTIFICATION_WEBHOOK_URL`
+
+Worker داشبورد مدیریتی باید Secrets زیر را داشته باشد:
+
+- `ADMIN_DASHBOARD_TOKEN` با حداقل ۳۲ نویسه تصادفی
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `INSTAGRAM_USER_ID`
+- `INSTAGRAM_ACCESS_TOKEN`
+- `META_GRAPH_API_VERSION`
+- `SUPABASE_MEDIA_BUCKET`
+
+برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد.
+
+## ۵. اتصال مجاز اینستاگرام
+
+- حساب باید Professional از نوع Business یا Creator باشد و به Facebook Page مربوط متصل باشد.
+- از Facebook Login و Page Access Token با مجوزهای لازم استفاده کن؛ توکن یا رمز عبور حساب را در چت یا مخزن وارد نکن.
+- دسترسی خواندن حساب به‌تنهایی مجوز انتشار را ثابت نمی‌کند.
+- قبل از انتشار واقعی، Preflight را اجرا کن و سپس فقط یک محتوای آموزشی بی‌خطر و قابل‌حذف را به‌عنوان انتشار آزمایشی کنترل‌شده بفرست.
+- اگر Meta انتشار را مبهم گزارش کرد، سیستم به‌جای Retry کور آن آیتم را برای تطبیق دستی نگه می‌دارد تا پست تکراری نسازد.
+
+## ۶. ترتیب راه‌اندازی و روشن‌کردن انتشار
+
+1. تمام Secrets/Variables لازم را ثبت کن.
+2. Migration را روی Supabase اجرا کن.
+3. در GitHub Actions، Workflowهای CI و Security Audit را اجرا کن.
+4. Workerها را Deploy کن.
+5. Workflow دستی **Check live publishing readiness (no publishing)** را اجرا کن؛ این Workflow فقط بررسی خواندنی انجام می‌دهد و انتشار را خاموش نگه می‌دارد.
+6. Workflow **Content pipeline** را با `PUBLISH_ENABLED=false` و `DRY_RUN=true` اجرا کن.
+7. خروجی Carousel و Reel را بررسی کن؛ پیش‌نمایش‌ها در فضای Runner هستند و به‌عنوان Artifact عمومی ذخیره نمی‌شوند.
+8. گزارش Preflight باید PostgreSQL، Bucket و دسترسی خواندن حساب Meta را آماده نشان دهد.
+9. انتشار آزمایشی مجاز را جداگانه انجام بده و نتیجه را در Meta تأیید کن.
+10. فقط پس از تکمیل مراحل فوق، `PUBLISH_ENABLED=true` و `DRY_RUN=false` را تنظیم کن. در نسخه اول سقف هر Run یک بسته محتوا است.
+
+اگر هر بررسی ناقص بود، انتشار را خاموش نگه دار. آماده‌بودن Preflight به‌تنهایی تضمین نمی‌کند که Meta انتشار را بپذیرد.
+
+## ۷. بازیابی و پاسخ به رخداد
+
+- برای Run شکست‌خورده، ابتدا داشبورد خصوصی و `PROJECT_STATE.md` را بررسی کن.
+- `recovery.yml` هر ۳۰ دقیقه یک اجرای قابل Resume را برمی‌گزیند؛ تعداد تلاش‌ها محدود است.
+- اگر Run در مرحله نهایی انتشار متوقف شده باشد، وضعیت `manual_review` را بررسی کن و قبل از Resume، شناسه رسانه را در Instagram تطبیق بده.
+- برای بازگشت از Backup، ابتدا Snapshot را با Workflow `backup-verify.yml` تأیید کن.
+- Restore فقط روی دیتابیس خالی و جداگانه انجام شود. Backup را روی دیتابیس عملیاتی فعلی Restore نکن.
+- در صورت افشای هر Secret، آن را فوراً در سرویس صادرکننده Rotate کن، Secret قبلی را باطل کن و لاگ دسترسی را بازبینی کن. حذف Secret از Git به‌تنهایی کافی نیست.
+
+## ۸. هزینه، سهمیه و محدودیت‌ها
+
+- عمومی بودن GitHub به‌تنهایی محدودیت Supabase، Cloudflare، Gemini یا Meta را حذف نمی‌کند.
+- سهمیه‌های رایگان ممکن است تغییر کنند، پروژه Supabase رایگان ممکن است در دوره عدم فعالیت متوقف شود و اجرای زمان‌بندی‌شده تضمین زمان دقیق ندارد.
+- هیچ هزینه یا سهمیه نامحدودی تضمین نشده است. در صورت اتمام سهمیه، اجرای محتوا باید با وضعیت کنترل‌شده متوقف شود؛ سیستم نباید سرویس پولی را خودکار فعال کند.
+- `usage_events` مصرف مشاهده‌شده برنامه را ثبت می‌کند و مقدار سهمیه باقیمانده یا صورتحساب واقعی ارائه‌دهنده نیست.
+
+## ۹. فرمان‌های نگهداری
+
+```bash
+truth-trail check-config
+truth-trail preflight
+truth-trail preflight --remote
+truth-trail migrate
+truth-trail recover
+truth-trail analytics --limit 20
+python scripts/validate_public_repo.py
+```
+
+تست‌های جامع و ممیزی نهایی را قبل از فعال‌سازی انتشار واقعی اجرا کن. هیچ تست اجرا‌نشده‌ای را موفق گزارش نکن.
