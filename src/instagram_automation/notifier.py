@@ -8,11 +8,10 @@ from datetime import datetime
 from uuid import UUID
 
 from instagram_automation.public_fetch import (
-    UnsafeRemoteURL,
     _SameHostHTTPSRedirect,
+    UnsafeRemoteURL,
     validate_public_https_url,
 )
-
 
 _ALLOWED_FIELDS = {
     "event", "run_id", "status", "stage", "workflow", "repository",
