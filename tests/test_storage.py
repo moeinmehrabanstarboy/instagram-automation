@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from instagram_automation.storage import StorageError, SupabaseStorage
@@ -69,6 +67,7 @@ def test_storage_rejects_non_root_urls_and_nonstandard_ports():
 
 def test_storage_redirect_handler_rejects_cross_host_credential_forwarding():
     from urllib.request import Request
+
     from instagram_automation.storage import _SameHostHTTPSRedirect
 
     redirect = _SameHostHTTPSRedirect("project.supabase.co")
