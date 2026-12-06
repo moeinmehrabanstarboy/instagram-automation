@@ -12,12 +12,17 @@ from urllib.parse import urlsplit
 from instagram_automation.config import Settings
 from instagram_automation.database import PostgresStore
 from instagram_automation.discovery import choose_topic, collect_sources
-from instagram_automation.instagram import InstagramPublishUncertain, InstagramPublisher
+from instagram_automation.instagram import InstagramPublisher, InstagramPublishUncertain
 from instagram_automation.models import ContentPackage, SourceItem
 from instagram_automation.notifier import notify
-from instagram_automation.quality import check_content_quality
 from instagram_automation.providers.gemini import generate_content
-from instagram_automation.render import render_carousel, render_reel, validate_carousel, validate_reel
+from instagram_automation.quality import check_content_quality
+from instagram_automation.render import (
+    render_carousel,
+    render_reel,
+    validate_carousel,
+    validate_reel,
+)
 from instagram_automation.safety import evaluate_package
 from instagram_automation.storage import SupabaseStorage
 from instagram_automation.verification import verify_sources
