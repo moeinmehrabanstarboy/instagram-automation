@@ -82,6 +82,7 @@ def test_cli_remote_preflight_exit_code_fails_when_report_is_not_ready(monkeypat
 
 def test_reel_preflight_requires_ffmpeg_and_ffprobe_for_live_readiness(monkeypatch):
     from dataclasses import replace
+
     from instagram_automation import database, instagram, preflight, storage
 
     class FakeStore:
