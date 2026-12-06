@@ -45,3 +45,12 @@ These are local results, not GitHub Actions results.
 7. Perform a permitted test publish and verify returned media ID, permalink and analytics.
 
 Do not claim live Instagram publishing is operational until step 7 succeeds.
+
+
+## Infrastructure readiness (2026-12-06)
+- User-reported provider states: Supabase not_created; Cloudflare account_only; AI provider not_created; Instagram not_created; zero-cost policy.
+- Verified repository state: no application source root, Supabase config, or Wrangler config is present on main yet. The initial source transfer remains incomplete (segments 1–17 staged; original segments 18–30 absent).
+- Added `docs/INFRASTRUCTURE_SETUP.md` in commit `43d37d7989bcfe9ee601555bb6117e2a134ca3e0`. It documents the zero-cost guardrails, provider setup sequence, secret-handling requirements, and go-live gates.
+- No Supabase project, Cloudflare Worker/Cron, AI API key, Meta app, or Instagram publishing connection has been created or deployed by this work.
+- Do not create placeholder secrets or configure production integrations until the full source archive is imported and actual configuration contracts can be reviewed.
+- Real publishing remains disabled.
