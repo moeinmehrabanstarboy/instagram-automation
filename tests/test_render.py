@@ -4,7 +4,14 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from instagram_automation.render import _background, _reel_scenes, render_carousel, render_slide, validate_carousel, validate_reel
+from instagram_automation.render import (
+    _background,
+    _reel_scenes,
+    render_carousel,
+    render_slide,
+    validate_carousel,
+    validate_reel,
+)
 
 
 def test_render_slide_has_instagram_portrait_dimensions(tmp_path: Path):
