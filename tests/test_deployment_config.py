@@ -85,6 +85,8 @@ def test_database_backup_workflow_encrypts_before_private_upload():
     assert "truth-trail-private-backups" in workflow_text
     assert "BACKUP_ENCRYPTION_PASSPHRASE" in workflow_text
     assert "x-upsert: true" in script
+    assert 'python - <<\'PY\' > "$TMP_DIR/pg.env"' in script
+    assert 'source "$TMP_DIR/pg.env"' in script
     assert "permissions:" in workflow_text and "contents: read" in workflow_text
 
 
