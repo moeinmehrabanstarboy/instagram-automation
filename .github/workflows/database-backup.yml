@@ -1,0 +1,212 @@
+name: Encrypted PostgreSQL backup
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: truth-trail-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client gnupg
+      - name: Validate backup configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_BACKUP_BUCKET: ${{ vars.SUPABASE_BACKUP_BUCKET || 'truth-trail-private-backups' }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE"
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          value = urlsplit(os.environ["SUPABASE_URL"])
+          try:
+              safe_port = value.port in (None, 443)
+          except ValueError:
+              safe_port = False
+          if value.scheme != "https" or not value.hostname or value.username or value.password or not safe_port or value.path not in {"", "/"} or value.query or value.fragment:
+              raise SystemExit("SUPABASE_URL must be a root HTTPS URL")
+          PY
+          case "$DATABASE_URL" in
+            *sslmode=require*|*sslmode=verify-ca*|*sslmode=verify-full*) ;;
+            *) echo "DATABASE_URL must require TLS (sslmode=require or stronger)"; exit 1 ;;
+          esac
+          case "$SUPABASE_BACKUP_BUCKET" in *[!a-zA-Z0-9._-]*|'') echo "Invalid backup bucket name"; exit 1 ;; esac
+          if [ "${#BACKUP_ENCRYPTION_PASSPHRASE}" -lt 32 ]; then
+            echo "BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters"
+            exit 1
+          fi
+          SUPABASE_BASE_URL="${SUPABASE_URL%/}"
+          umask 077
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          chmod 700 "$TMP_DIR"
+          printf 'header = "Authorization: Bearer %s"\nheader = "apikey: %s"\n' \
+            "$SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_SERVICE_ROLE_KEY" > "$TMP_DIR/curl.conf"
+          chmod 600 "$TMP_DIR/curl.conf"
+          BUCKET_METADATA="$(curl --fail --silent --show-error --config "$TMP_DIR/curl.conf" \
+            "$SUPABASE_BASE_URL/storage/v1/bucket/$SUPABASE_BACKUP_BUCKET")"
+          printf '%s' "$BUCKET_METADATA" | jq -e --arg bucket "$SUPABASE_BACKUP_BUCKET" \
+            '.name == $bucket and .public == false' >/dev/null || {
+              echo "Backup bucket must exist and be private"
+              exit 1
+            }
+      - name: Dump, encrypt and upload privately
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_BACKUP_BUCKET: ${{ vars.SUPABASE_BACKUP_BUCKET || 'truth-trail-private-backups' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          chmod 700 "$TMP_DIR"
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$TMP_DIR/passphrase"
+          chmod 600 "$TMP_DIR/passphrase"
+          printf 'header = "Authorization: Bearer %s"\nheader = "apikey: %s"\n' \
+            "$SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_SERVICE_ROLE_KEY" > "$TMP_DIR/curl.conf"
+          chmod 600 "$TMP_DIR/curl.conf"
+          # Parse the PostgreSQL URL into libpq environment variables so its password
+          # is not passed as a pg_dump command-line argument.
+          python - <<'PY'
+          import os, shlex
+          from urllib.parse import parse_qs, unquote, urlsplit
+          value = urlsplit(os.environ["DATABASE_URL"])
+          query = parse_qs(value.query)
+          sslmode = query.get("sslmode", [""])[0]
+          try:
+              port = value.port
+          except ValueError:
+              raise SystemExit("DATABASE_URL has an invalid port")
+          if value.scheme not in {"postgres", "postgresql"} or not value.hostname or not value.username or not value.password or not value.path.strip("/"):
+              raise SystemExit("DATABASE_URL is not a valid PostgreSQL URL")
+          if sslmode not in {"require", "verify-ca", "verify-full"}:
+              raise SystemExit("DATABASE_URL must require TLS")
+          settings = {
+              "PGHOST": value.hostname,
+              "PGPORT": str(port or 5432),
+              "PGUSER": unquote(value.username),
+              "PGDATABASE": unquote(value.path.lstrip("/")),
+              "PGPASSWORD": unquote(value.password),
+              "PGSSLMODE": sslmode,
+              "PGCONNECT_TIMEOUT": "15",
+          }
+          for key, item in settings.items():
+              print(f"export {key}={shlex.quote(item)}")
+          PY
+          chmod 600 "$TMP_DIR/pg.env"
+          source "$TMP_DIR/pg.env"
+          unset DATABASE_URL BACKUP_ENCRYPTION_PASSPHRASE
+          pg_dump --format=custom --no-owner --no-acl \
+            --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" --dbname "$PGDATABASE" \
+            --file "$TMP_DIR/database.dump"
+          unset PGPASSWORD
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$TMP_DIR/passphrase" \
+            --symmetric --cipher-algo AES256 --output "$TMP_DIR/database.dump.gpg" "$TMP_DIR/database.dump"
+          sha256sum "$TMP_DIR/database.dump.gpg" > "$TMP_DIR/database.dump.gpg.sha256"
+          SNAPSHOT_ID="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ENCRYPTED_OBJECT="snapshots/backup-$SNAPSHOT_ID.dump.gpg"
+          CHECKSUM_OBJECT="$ENCRYPTED_OBJECT.sha256"
+          export ENCRYPTED_OBJECT CHECKSUM_OBJECT
+          BASE_URL="${SUPABASE_URL%/}/storage/v1/object"
+
+          # Preserve the old manifest first. The new backup is immutable and is
+          # made current only after both data and checksum uploads succeed.
+          OLD_STATUS="$(curl --silent --show-error --config "$TMP_DIR/curl.conf" \
+            --max-filesize 16384 --output "$TMP_DIR/old-latest.json" --write-out '%{http_code}' \
+            "$BASE_URL/$SUPABASE_BACKUP_BUCKET/latest.json")"
+          if [ "$OLD_STATUS" = "200" ]; then
+            jq -e '
+              .schema_version == 1 and
+              (.encrypted_object | type == "string" and test("^snapshots/backup-[0-9]{8}T[0-9]{6}Z-[0-9]{1,20}-[0-9]{1,4}\\.dump\\.gpg$")) and
+              (.checksum_object == (.encrypted_object + ".sha256"))
+            ' "$TMP_DIR/old-latest.json" >/dev/null || {
+              echo "Existing backup manifest is invalid; refusing to replace it"
+              exit 1
+            }
+            OLD_ENCRYPTED_OBJECT="$(jq -r '.encrypted_object' "$TMP_DIR/old-latest.json")"
+            OLD_CHECKSUM_OBJECT="$(jq -r '.checksum_object' "$TMP_DIR/old-latest.json")"
+          elif [ "$OLD_STATUS" = "404" ] || {
+            [ "$OLD_STATUS" = "400" ] && jq -e '
+              .statusCode == "404" and .error == "not_found"
+            ' "$TMP_DIR/old-latest.json" >/dev/null 2>&1
+          }; then
+            OLD_ENCRYPTED_OBJECT=""
+            OLD_CHECKSUM_OBJECT=""
+          else
+            echo "Could not read the previous backup manifest (HTTP $OLD_STATUS)"
+            exit 1
+          fi
+
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 \
+            --config "$TMP_DIR/curl.conf" -X POST \
+            -H "Content-Type: application/octet-stream" -H "x-upsert: false" \
+            --data-binary "@$TMP_DIR/database.dump.gpg" \
+            "$BASE_URL/$SUPABASE_BACKUP_BUCKET/$ENCRYPTED_OBJECT"
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 \
+            --config "$TMP_DIR/curl.conf" -X POST \
+            -H "Content-Type: text/plain" -H "x-upsert: false" \
+            --data-binary "@$TMP_DIR/database.dump.gpg.sha256" \
+            "$BASE_URL/$SUPABASE_BACKUP_BUCKET/$CHECKSUM_OBJECT"
+
+          python - <<'PYMANIFEST' > "$TMP_DIR/latest.json"
+          import json, os
+          from datetime import datetime, timezone
+          print(json.dumps({
+              "schema_version": 1,
+              "encrypted_object": os.environ["ENCRYPTED_OBJECT"],
+              "checksum_object": os.environ["CHECKSUM_OBJECT"],
+              "created_at": datetime.now(timezone.utc).isoformat(),
+          }, separators=(",", ":")))
+          PYMANIFEST
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 \
+            --config "$TMP_DIR/curl.conf" -X POST \
+            -H "Content-Type: application/json" -H "x-upsert: true" \
+            --data-binary "@$TMP_DIR/latest.json" \
+            "$BASE_URL/$SUPABASE_BACKUP_BUCKET/latest.json"
+
+          # Delete the previous immutable pair only after the pointer has been
+          # moved successfully. Cleanup failure keeps a recoverable old backup.
+          for OLD_OBJECT in "$OLD_CHECKSUM_OBJECT" "$OLD_ENCRYPTED_OBJECT"; do
+            if [ -n "$OLD_OBJECT" ] && [ "$OLD_OBJECT" != "$ENCRYPTED_OBJECT" ] && [ "$OLD_OBJECT" != "$CHECKSUM_OBJECT" ]; then
+              curl --fail --silent --show-error --config "$TMP_DIR/curl.conf" \
+                -X DELETE "$BASE_URL/$SUPABASE_BACKUP_BUCKET/$OLD_OBJECT" || \
+                echo "Warning: previous backup object cleanup failed; current manifest remains valid"
+            fi
+          done
+          echo "Encrypted private backup snapshot uploaded; manifest switched atomically"
+
+      - name: Send a privacy-safe failure notification
+        if: ${{ failure() }}
+        env:
+          NOTIFICATION_WEBHOOK_URL: ${{ secrets.NOTIFICATION_WEBHOOK_URL }}
+        run: python scripts/notify_workflow_failure.py
