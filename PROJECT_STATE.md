@@ -45,13 +45,18 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Python compile, JavaScript syntax and heuristic public repository scanner: passed.
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
-### GitHub Actions observations
-- Import workflow: PASS.
-- Archive SHA verification, safe extraction and import-time repository validation: PASS.
-- Dependency audit after Pillow 13 pin: PASS.
-- A previous CI run failed lint and skipped later steps; the specific findings were corrected.
-- Current/latest CI run must complete and pass before marking the pipeline green. Do not rely on cancelled or earlier runs.
-- PostgreSQL CI integration must be verified from the current GitHub Actions run.
+### Latest verified GitHub Actions run (2026-12-06)
+- CI run `47686304890` on commit `c746855e1c13aa7421abb8623119cf6909d047ed`: PASS.
+- Python test suite: **159 passed, 0 failed, 0 skipped**.
+- PostgreSQL 16 service was connected in the same CI job; database/integration tests ran and passed.
+- Coverage: **72%**.
+- Ruff lint: PASS.
+- Python compile: PASS.
+- Both Cloudflare Workers JavaScript syntax checks: PASS.
+- Cloudflare Worker tests: **16 passed, 0 failed, 0 skipped**.
+- Public repository scanner: PASS (heuristic scan).
+- Dependency security audit run `47686304903`: PASS; dependency audit and public repository scan both succeeded.
+- Earlier failed/cancelled runs are historical and superseded by this verified run.
 
 ## External provider readiness (last owner-reported state)
 - Supabase: `not_created`
