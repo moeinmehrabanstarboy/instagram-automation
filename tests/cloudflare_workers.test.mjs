@@ -33,7 +33,7 @@ test('daily dispatcher rejects an invalid repository path', async () => {
   assert.equal(response.status, 502);
 });
 
-test('daily dispatcher sends workflow_dispatch to development', async () => {
+test('daily dispatcher sends workflow_dispatch to main', async () => {
   let captured;
   globalThis.fetch = async (url, options) => {
     captured = { url: String(url), options };
@@ -52,7 +52,7 @@ test('daily dispatcher sends workflow_dispatch to development', async () => {
   );
   assert.equal(response.status, 202);
   assert.match(captured.url, /actions\/workflows\/content-pipeline\.yml\/dispatches$/);
-  assert.deepEqual(JSON.parse(captured.options.body).ref, 'development');
+  assert.deepEqual(JSON.parse(captured.options.body).ref, 'main');
   assert.match(JSON.parse(captured.options.body).inputs.run_id, /^[0-9a-f-]{36}$/);
 });
 
