@@ -1,6 +1,9 @@
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +135,29 @@ def test_backup_workflow_uses_environment_password_not_database_url_argument():
     assert "--dbname \"$PGDATABASE\"" in workflow
     assert 'pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL"' not in workflow
     assert ".public == false" in workflow
+
+
+def test_all_github_workflow_shell_scripts_have_valid_bash_syntax():
+    if not shutil.which("bash"):
+        pytest.skip("bash is unavailable on this platform")
+
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        for job_name, job in workflow.get("jobs", {}).items():
+            for index, step in enumerate(job.get("steps", []), start=1):
+                script = step.get("run")
+                if not script:
+                    continue
+                result = subprocess.run(
+                    ["bash", "-n"],
+                    input=script,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                assert result.returncode == 0, (
+                    f"{path.relative_to(ROOT)} job={job_name} step={index}: {result.stderr}"
+                )
 
 
 def test_dependency_security_workflow_is_scheduled_and_secret_free():
