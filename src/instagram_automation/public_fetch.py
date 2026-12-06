@@ -77,5 +77,5 @@ def open_public_feed(url: str, *, timeout: int = 12, max_bytes: int = 1_000_000)
                 raise UnsafeRemoteURL("RSS feed exceeds the configured response size limit")
         except ValueError:
             response.close()
-            raise UnsafeRemoteURL("RSS feed returned an invalid Content-Length")
+            raise UnsafeRemoteURL("RSS feed returned an invalid Content-Length") from None
     return response
