@@ -1,0 +1,41 @@
+name: Dependency security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "19 4 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install runtime dependencies and auditor
+        run: |
+          python -m pip install --upgrade pip
+          pip install . "pip-audit>=2.7,<3"
+      - name: Audit resolved Python dependencies
+        run: pip-audit
+      - name: Scan tracked source for accidentally committed secrets
+        run: python scripts/validate_public_repo.py
+
+      - name: Send a privacy-safe failure notification
+        if: ${{ failure() }}
+        env:
+          NOTIFICATION_WEBHOOK_URL: ${{ secrets.NOTIFICATION_WEBHOOK_URL }}
+        run: python scripts/notify_workflow_failure.py
