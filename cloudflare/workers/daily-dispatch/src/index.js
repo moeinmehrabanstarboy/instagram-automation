@@ -202,13 +202,13 @@ async function dispatch(env) {
         "Content-Type": "application/json",
         "User-Agent": "truth-trail-scheduler",
       },
-      body: JSON.stringify({ ref: "development", inputs: { run_id: await dailyRunId() } }),
+      body: JSON.stringify({ ref: "main", inputs: { run_id: await dailyRunId() } }),
     },
   );
   if (response.status !== 204) {
     throw new Error(`GitHub workflow dispatch failed with HTTP ${response.status}`);
   }
-  return { dispatched: true, repository: env.GITHUB_REPOSITORY, ref: "development" };
+  return { dispatched: true, repository: env.GITHUB_REPOSITORY, ref: "main" };
 }
 
 export default {
