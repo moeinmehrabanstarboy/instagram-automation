@@ -79,7 +79,7 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 
 ## راه‌اندازی GitHub
 
-1. مخزن Public به نام `instagram-automation` بساز.
+1. مخزن عمومی `moeinmehrabanstarboy/instagram-automation` از قبل ایجاد شده است؛ مطمئن شو شاخه پیش‌فرض آن `main` است.
 2. شاخه `main` را به‌عنوان Default branch انتخاب کن؛ تغییرات این نسخه مستقیماً در همین شاخه ثبت می‌شوند.
 3. CI با Pull Request و Push به main اجرا می‌شود.
 4. Workflow زمان‌بندی‌شده `content-pipeline.yml` روزانه اجرا می‌شود و ورودی `run_id` امکان Resume دستی را فراهم می‌کند.
