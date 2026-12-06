@@ -87,11 +87,15 @@ jobs:
           for item in source.rglob("*"):
               if not item.is_file():
                   continue
-              target = pathlib.Path(".") / item.relative_to(source)
+              relative = item.relative_to(source)
+              # GITHUB_TOKEN cannot push changes under .github/workflows without
+              # the repository Workflows permission. Import those files separately.
+              if relative.parts[:2] == (".github", "workflows"):
+                  continue
+              target = pathlib.Path(".") / relative
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(item, target)
 
-          pathlib.Path(".github/workflows/import-source.yml").unlink(missing_ok=True)
           shutil.rmtree("bootstrap")
           print(f"Imported and verified {copied} project files")
           PY
