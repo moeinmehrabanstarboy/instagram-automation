@@ -1,5 +1,3 @@
-import math
-
 import pytest
 
 from instagram_automation.database import PostgresStore
