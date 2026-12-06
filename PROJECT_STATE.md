@@ -46,17 +46,19 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified GitHub Actions run (2026-12-06)
-- CI run `47686304890` on commit `c746855e1c13aa7421abb8623119cf6909d047ed`: PASS.
-- Python test suite: **159 passed, 0 failed, 0 skipped**.
+- Latest verified main commit: `a72ad4e05315d805d4270a73057bd37678399fa0`.
+- CI run `47686547505`: PASS.
+- Python test suite: **160 passed, 0 failed, 0 skipped**.
 - PostgreSQL 16 service was connected in the same CI job; database/integration tests ran and passed.
 - Coverage: **72%**.
 - Ruff lint: PASS.
 - Python compile: PASS.
+- Bash syntax validation (`bash -n`) across every GitHub Actions workflow run script: PASS.
 - Both Cloudflare Workers JavaScript syntax checks: PASS.
 - Cloudflare Worker tests: **16 passed, 0 failed, 0 skipped**.
 - Public repository scanner: PASS (heuristic scan).
-- Dependency security audit run `47686304903`: PASS; dependency audit and public repository scan both succeeded.
-- Earlier failed/cancelled runs are historical and superseded by this verified run.
+- Dependency security audit run `47686547614`: PASS; dependency audit and public repository scan both succeeded.
+- Earlier failed/cancelled runs are historical and superseded by these verified runs.
 
 ## External provider readiness (last owner-reported state)
 - Supabase: `not_created`
