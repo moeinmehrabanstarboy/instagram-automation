@@ -1,0 +1,59 @@
+name: Check live publishing readiness (no publishing)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: truth-trail-live-preflight
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  SUPABASE_MEDIA_BUCKET: ${{ vars.SUPABASE_MEDIA_BUCKET || 'truth-trail-media' }}
+  META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
+  INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+  INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+  INSTAGRAM_INSIGHT_METRICS: ${{ vars.INSTAGRAM_INSIGHT_METRICS }}
+  RSS_FEEDS: ${{ vars.RSS_FEEDS }}
+  PUBLISH_ENABLED: "false"
+  DRY_RUN: "true"
+  PUBLISH_FORMAT: ${{ vars.PUBLISH_FORMAT || 'carousel' }}
+  TIMEZONE: Europe/Berlin
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install application and Reels validator tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+          if [ "$PUBLISH_FORMAT" = "reel" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Check live PostgreSQL, Supabase Storage and Meta account (read-only)
+        run: truth-trail preflight --remote
+      - name: Send a privacy-safe failure notification
+        if: ${{ failure() }}
+        env:
+          NOTIFICATION_WEBHOOK_URL: ${{ secrets.NOTIFICATION_WEBHOOK_URL }}
+        run: python scripts/notify_workflow_failure.py
