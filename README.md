@@ -22,7 +22,7 @@
 Cloudflare Cron Worker
        │ workflow_dispatch
        ▼
-GitHub Actions (development)
+GitHub Actions (main)
        │
        ├── Content Discovery (RSS/Atom allowlist + evergreen topics)
        ├── Gemini provider (optional; local educational fallback available)
@@ -35,7 +35,7 @@ GitHub Actions (development)
        └── Protected Cloudflare admin dashboard (queue, errors, runs, analytics)
 ```
 
-GitHub Actions schedule runs only from the repository's **default branch**. پس از ساخت مخزن، شاخه `development` را در تنظیمات GitHub به‌عنوان Default branch انتخاب کن تا برنامه زمان‌بندی‌شده از development اجرا شود و `main` دست‌نخورده بماند.
+GitHub Actions schedule runs only from the repository's **default branch**. شاخه `main` را به‌عنوان Default branch مخزن انتخاب کن؛ زمان‌بندی، Dispatch و اجرای همه Workflowهای این نسخه روی `main` انجام می‌شود. انتشار واقعی تا تکمیل اتصال سرویس‌ها و بررسی نهایی خاموش می‌ماند.
 
 ## اجرای محلی
 
@@ -80,8 +80,8 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 ## راه‌اندازی GitHub
 
 1. مخزن Public به نام `instagram-automation` بساز.
-2. شاخه `development` را Default branch قرار بده؛ شاخه `main` برای نسخه پایدار باقی بماند.
-3. CI با Pull Request و Push به development اجرا می‌شود.
+2. شاخه `main` را به‌عنوان Default branch انتخاب کن؛ تغییرات این نسخه مستقیماً در همین شاخه ثبت می‌شوند.
+3. CI با Pull Request و Push به main اجرا می‌شود.
 4. Workflow زمان‌بندی‌شده `content-pipeline.yml` روزانه اجرا می‌شود و ورودی `run_id` امکان Resume دستی را فراهم می‌کند.
 5. Secrets و Variables زیر را تنظیم کن:
 
@@ -192,7 +192,7 @@ wrangler deploy
 
 ## استقرار خودکار Cloudflare از GitHub
 
-Workflow دستی `cloudflare-deploy.yml` امکان استقرار Worker زمان‌بندی و داشبورد را از شاخه `development` دارد. ابتدا Secrets لازم Cloudflare را در مخزن GitHub بساز: `CLOUDFLARE_API_TOKEN` و `CLOUDFLARE_ACCOUNT_ID`. سپس Actions → Deploy Cloudflare Workers را اجرا کن. راهنمای ساخت Secrets اختصاصی هر Worker در [`docs/cloudflare.md`](docs/cloudflare.md) است.
+Workflow دستی `cloudflare-deploy.yml` امکان استقرار Worker زمان‌بندی و داشبورد را از شاخه `main` دارد. ابتدا Secrets لازم Cloudflare را در مخزن GitHub بساز: `CLOUDFLARE_API_TOKEN` و `CLOUDFLARE_ACCOUNT_ID`. سپس Actions → Deploy Cloudflare Workers را اجرا کن. راهنمای ساخت Secrets اختصاصی هر Worker در [`docs/cloudflare.md`](docs/cloudflare.md) است.
 
 ## گردآوری تحلیل‌ها و اعلان‌ها
 
@@ -212,4 +212,4 @@ Workflow دستی `cloudflare-deploy.yml` امکان استقرار Worker زم�
 - فرمان گردآوری تحلیل‌ها: `truth-trail analytics --limit 20`.
 
 
-The repository default branch must be `development` for scheduled workflows to be discovered there. Cloudflare dispatch targets 08:17 Europe/Berlin; GitHub Actions provides a delayed 07:53 UTC fallback. Both use the same deterministic UTC daily run ID to avoid duplicate content and publication.
+The repository default branch must be `main` for scheduled workflows to run. Cloudflare dispatch targets 08:17 Europe/Berlin; GitHub Actions provides a delayed 07:53 UTC fallback. Both use the same deterministic UTC daily run ID to avoid duplicate content and publication.
