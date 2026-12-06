@@ -1,6 +1,10 @@
 import pytest
 
-from instagram_automation.instagram import InstagramError, InstagramPublishUncertain, InstagramPublisher
+from instagram_automation.instagram import (
+    InstagramError,
+    InstagramPublisher,
+    InstagramPublishUncertain,
+)
 
 
 def test_publish_callback_runs_before_final_publish(monkeypatch):
