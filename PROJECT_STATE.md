@@ -1,81 +1,82 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Mission
-Build a public-repository, no-VPS content automation system for educational Instagram content about cyber-fraud prevention. Private case information must never be exposed.
+Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
 
-## Repository plan
-- Repository: `instagram-automation` (Public; creation still pending because the connected GitHub tool does not expose repository creation).
-- Development branch: `development`.
-- Stable branch: `main`; do not merge to main before local acceptance.
+## Repository and execution target
+- Repository: https://github.com/moeinmehrabanstarboy/instagram-automation
+- Visibility: Public
+- Active branch and default execution target: `main`
+- Work on this repository is separate from Lenya.
+- Recovered source ZIP was uploaded and successfully imported. The one-time import workflow was deleted after success.
+- Imported source commit: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
+- No other branch was deleted or altered by this work.
 
-## Architecture
-- Python package for research, generation, safety review, rendering, storage and publishing.
-- GitHub Actions as compute and CI.
-- Cloudflare Worker as external schedule/dispatch trigger.
-- Supabase PostgreSQL for state and checkpoints.
-- Supabase Storage for public final media only; backup bucket must remain private.
-- Gemini provider adapter is optional/configurable; deterministic educational fallback exists.
-- Instagram Graph API adapter for carousel and Reels publishing.
+## Product/architecture implemented in source
+- Python application for RSS/Atom discovery, safe evergreen fallback, bilingual content generation, privacy/quality checks, visual rendering and official Instagram publishing.
+- Gemini is optional; offline educational templates provide fallback content.
+- PostgreSQL stores sources, content, publishing queue, analytics, usage events, audit data and durable checkpoints.
+- Supabase Storage separates public final media from private encrypted backups.
+- Cloudflare Workers provide scheduled dispatch and a protected operations dashboard.
+- GitHub Actions run CI, content pipeline, recovery, read-only preflight, Cloudflare deployment, encrypted backup, backup verification and dependency security audit.
+- Publishing remains disabled by default; no real Instagram post has been sent.
 
-## Completed in local workspace
-- [x] Initial Python package and strict configuration validation.
-- [x] RSS/Atom source discovery with HTTPS-only, standard-port and public-IP controls.
-- [x] Safe evergreen topic fallback and bilingual offline educational template packs.
-- [x] Gemini content-generation adapter with bounded request size, no proxy/redirect and classified error handling.
-- [x] Deterministic privacy/accusation gate, evaluated again before publishing.
-- [x] Caption, slide, hashtag and Reel-script quality controls.
-- [x] Pillow 1080x1350 carousel image renderer.
-- [x] ffmpeg-based 1080x1920 MP4/H.264 Reel renderer with AAC audio and ffprobe validation.
-- [x] PostgreSQL schema covering sources, topics, cases/evidence, content, media, queue, logs, analytics, checkpoints, usage and audit records.
-- [x] Supabase Storage adapter with public-bucket verification, media magic-byte validation and idempotent POST upsert.
-- [x] Instagram Graph API carousel and Reel publishing adapter; uncertain publish results are quarantined for reconciliation.
-- [x] Durable run IDs, stage checkpoints, bounded retries and stale/failed-run recovery.
-- [x] PostgreSQL analytics snapshots keyed by external media ID and metric; repeat collection is idempotent.
-- [x] Application usage counters for AI requests, Storage bytes/assets and published media.
-- [x] Read-only deployment preflight for PostgreSQL, Storage and Meta account access.
-- [x] Protected Cloudflare admin dashboard exposing operational aggregates only, with security/no-index headers.
-- [x] Cloudflare scheduled dispatcher (Europe/Berlin), authenticated manual trigger, GitHub App JWT support and failure alerts.
-- [x] GitHub Actions for CI, content pipeline, recovery, preflight, Cloudflare deploy, encrypted database backup, backup verification and security audits.
-- [x] Encrypted private backup bucket workflow, checksum verification and restore-to-empty-target guard.
-- [x] Privacy-safe failure notifications with metadata-only payloads.
-- [x] Public-repository scanner for secrets, environment files, private binaries and backup/key artifacts.
-- [x] `.gitignore`, `SECURITY.md`, `CONTRIBUTING.md`, PR template, operations runbook and `AGENTS.md` resume protocol.
-- [x] `PROJECT_STATE.md` checkpoint updated with actual QA results and external blockers.
+## Repository changes completed on 2026-12-06
+- Recovered ZIP checked against SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`.
+- 77 application files extracted and imported successfully through GitHub Actions.
+- GitHub App permission limitation for writing `.github/workflows` was handled by importing application files first and creating workflows separately.
+- One-time importer was removed after import.
+- Added CI with PostgreSQL 16 service, Ruff, Python compile, pytest coverage, Worker tests and public repository scan.
+- Added scheduled dependency security audit and Dependabot configuration.
+- Added scheduled content, recovery, deployment, preflight, encrypted backup and backup verification workflows.
+- Updated all repository dispatch/deploy instructions from the previous `development` plan to `main`.
+- Fixed the Cloudflare dispatcher to request `main` and updated its test.
+- Upgraded Pillow from `12.3.0` to `13.0.0` because GitHub's audit reported vulnerabilities in the former version.
+- Latest observed security audit after Pillow fix: PASS (dependency audit and public repository secret scan).
+- Fixed Ruff lint findings in the source/test files. Fresh full CI result remains the final gate.
+- Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase exists.
 
-## Final local QA results (2026-12-05)
-- Python compile check: PASS (`python -m compileall -q src scripts tests`).
-- Python unit/config/workflow tests: PASS — 158 passed.
-- PostgreSQL integration test: SKIPPED — `TEST_DATABASE_URL` is not configured; no local `psql` executable or `psycopg` package is present in this environment.
-- Python coverage: 65% statement coverage across the application modules; low-coverage paths include PostgreSQL data operations and end-to-end publishing, which require external services.
-- Cloudflare Worker syntax: PASS for both Workers (`node --check`).
-- Cloudflare Worker tests: PASS — 16 passed.
-- Public repository secret scanner: PASS.
-- Ruff lint: NOT RUN — `ruff` is not installed and package installation was blocked because this execution environment has no network/DNS access. CI installs Ruff from `.[dev]` when a GitHub runner is available.
-- GitHub Actions execution: NOT RUN — repository has not yet been created/pushed.
+## Test status
+### Previously completed local archive checks
+- Python tests: 158 passed; 1 PostgreSQL test skipped without `TEST_DATABASE_URL`.
+- Cloudflare Worker tests: 16 passed.
+- Python compile, JavaScript syntax and heuristic public repository scanner: passed.
+- Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
-## Not completed / externally blocked
-- [ ] Create public GitHub repository `instagram-automation` (manual creation needed; connected GitHub tools cannot create repositories).
-- [ ] Initialize/push this project to `development`; set `development` as the repository default branch. Keep `main` unchanged.
-- [ ] Create Supabase project, private backup bucket and public final-media bucket; apply migration.
-- [ ] Configure GitHub Secrets/Variables and deploy Cloudflare Workers.
-- [ ] Configure Meta app, Professional Instagram account, linked Page and publishing permissions.
-- [ ] Execute live preflight and one controlled test publish with the authorized account.
-- [ ] Execute PostgreSQL migration/integration and end-to-end tests against real services.
-- [ ] Validate actual free-tier quotas and zero-cost operation for the selected accounts.
-- [ ] Run Ruff and GitHub Actions on GitHub runners.
+### GitHub Actions observations
+- Import workflow: PASS.
+- Archive SHA verification, safe extraction and import-time repository validation: PASS.
+- Dependency audit after Pillow 13 pin: PASS.
+- A previous CI run failed lint and skipped later steps; the specific findings were corrected.
+- Current/latest CI run must complete and pass before marking the pipeline green. Do not rely on cancelled or earlier runs.
+- PostgreSQL CI integration must be verified from the current GitHub Actions run.
 
-## Last local checkpoint
-- Stage: v1 feature implementation completed locally; final QA was run and defects found were corrected.
-- Python tests: 158 passed, 1 PostgreSQL integration test skipped because no database test connection is configured.
-- Worker tests: 16 passed; public repository scanner passed; compile and JS syntax checks passed.
-- Ruff was not available locally; installation failed due lack of network/DNS.
-- Local Git repository/branch: not initialized; no commit yet.
-- Remote GitHub repository: not created; no push or commit on GitHub.
-- Exact next step: create the public, empty GitHub repository `instagram-automation`; then transfer/push this workspace on `development`, set it as default, configure external providers, run GitHub CI and live preflight, then make one controlled test post. Keep `main` untouched.
+## External provider readiness (last owner-reported state)
+- Supabase: `not_created`
+- Cloudflare: `account_only`
+- AI provider: `not_created`
+- Instagram account: `not_created`
+- Cost policy: `zero`
+No external project, access token, application, Worker deployment or live publishing connection has been created here.
 
-## Progress
-- Local v1 implementation: approximately 95% complete.
-- End-to-end operational readiness: approximately 70% until the repository, database, Cloudflare and Meta credentials are configured and a controlled real publication succeeds.
-- Do not claim that content is being published until the live publish test succeeds.
+## Security and operational guardrails
+- `PUBLISH_ENABLED=false` and `DRY_RUN=true` remain the defaults.
+- Do not use browser login automation, collect Instagram passwords, bypass platform limits or publish before the owner explicitly approves a controlled test.
+- Meta account setup and any age/identity requirements must be handled by an eligible account owner, with appropriate adult supervision.
+- Keep service-role keys, API keys, access tokens, backup passphrases and private case/victim data out of source, logs, artifacts and public storage.
+- Public media bucket is only for sanitized final media; encrypted database snapshots use a separate private bucket.
+- No paid service, subscription or trial may be enabled without explicit approval.
+- Never send private victim evidence or identifying case data to an AI provider whose data handling is not approved.
+
+## Remaining work
+1. Obtain a green CI run on the latest `main` commit: lint, compile, tests with PostgreSQL, Node Worker tests and repository scanner.
+2. Complete a source-level security review and check the SQL migration, concurrency, retry/idempotency and backup/restore paths.
+3. Configure Supabase free-tier project, private backup bucket and public final-media bucket; store secrets privately and run migration.
+4. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
+5. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
+6. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
+7. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
+
+Do not claim production readiness, autonomous posting, backup success or live integrations until their respective real-service checks succeed.
