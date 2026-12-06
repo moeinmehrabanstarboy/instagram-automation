@@ -30,59 +30,63 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Reconstruct and verify source archive
+      - name: Reconstruct, verify, and safely extract source archive
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
-          import base64
           import hashlib
           import pathlib
           import shutil
-          import tarfile
+          import zipfile
 
           bootstrap = pathlib.Path("bootstrap")
-          parts = sorted(bootstrap.glob("source-*.b64"))
-          if len(parts) != 43:
-              raise SystemExit(f"Expected 43 source chunks, found {len(parts)}")
-
-          encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
-          archive = base64.b64decode(encoded, validate=True)
+          archive_path = bootstrap / "source.zip"
+          if not archive_path.is_file():
+              raise SystemExit("Missing bootstrap/source.zip; upload the recovered v1 ZIP first")
           expected = (bootstrap / "SHA256").read_text(encoding="ascii").strip()
-          actual = hashlib.sha256(archive).hexdigest()
+          actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
           if actual != expected:
-              raise SystemExit("Source archive SHA-256 mismatch; refusing import")
+              raise SystemExit(f"Source ZIP SHA-256 mismatch: expected {expected}, got {actual}")
 
-          archive_path = pathlib.Path("/tmp/instagram-automation-source.tar.gz")
-          archive_path.write_bytes(archive)
           destination = pathlib.Path("/tmp/instagram-automation-import")
           destination.mkdir(parents=True, exist_ok=True)
-
-          with tarfile.open(archive_path, "r:gz") as tf:
-              members = tf.getmembers()
-              if not members:
-                  raise SystemExit("Source archive is empty")
-              for member in members:
-                  name = pathlib.PurePosixPath(member.name)
-                  if name.is_absolute() or ".." in name.parts:
-                      raise SystemExit(f"Unsafe archive path: {member.name}")
-              tf.extractall(destination, filter="data")
-
-          source = destination / "instagram-automation"
-          if not source.is_dir() or not (source / "pyproject.toml").is_file():
-              raise SystemExit("Expected project root or pyproject.toml is missing")
-
           copied = 0
+          with zipfile.ZipFile(archive_path) as archive:
+              members = archive.infolist()
+              if not members:
+                  raise SystemExit("Source ZIP is empty")
+              for member in members:
+                  name = pathlib.PurePosixPath(member.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {member.filename}")
+                  if member.is_dir():
+                      continue
+                  parts = name.parts
+                  if not parts or parts[0] != "instagram-automation":
+                      raise SystemExit(f"Unexpected archive root: {member.filename}")
+                  relative = pathlib.PurePosixPath(*parts[1:])
+                  if not relative.parts:
+                      continue
+                  target = destination.joinpath(*relative.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with archive.open(member) as source, target.open("wb") as output:
+                      shutil.copyfileobj(source, output)
+                  copied += 1
+
+          source = destination
+          if not (source / "pyproject.toml").is_file():
+              raise SystemExit("Expected project root or pyproject.toml is missing")
+          if copied < 60:
+              raise SystemExit(f"Unexpectedly small import: {copied} files")
+
           for item in source.rglob("*"):
               if not item.is_file():
                   continue
               target = pathlib.Path(".") / item.relative_to(source)
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(item, target)
-              copied += 1
 
-          if copied < 60:
-              raise SystemExit(f"Unexpectedly small import: {copied} files")
           pathlib.Path(".github/workflows/import-source.yml").unlink(missing_ok=True)
           shutil.rmtree("bootstrap")
           print(f"Imported and verified {copied} project files")
