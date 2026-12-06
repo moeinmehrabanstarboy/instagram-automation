@@ -1,5 +1,5 @@
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 import yaml
 
@@ -31,7 +31,7 @@ def test_content_workflow_runs_only_from_schedule_or_manual_dispatch():
     assert "schedule" in workflow["on"]
     assert workflow["on"]["schedule"][0]["cron"] == "53 7 * * *"
     assert "workflow_dispatch" in workflow["on"]
-    assert workflow["jobs"]["run-content-pipeline"]["steps"][0]["with"]["ref"] == "development"
+    assert workflow["jobs"]["run-content-pipeline"]["steps"][0]["with"]["ref"] == "main"
 
 
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
