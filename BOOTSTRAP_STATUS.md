@@ -37,13 +37,18 @@
 - اسکن heuristic مخزن عمومی: موفق
 - نصب ابزارهای تازه در محیط محلی به‌دلیل نبود دسترسی شبکه/DNS ممکن نشد؛ بنابراین Ruff محلی اجرا نشده است.
 
-### GitHub Actions
+### GitHub Actions — آخرین اجرای تأییدشده
 - Import و استخراج امن: موفق
 - اعتبارسنجی محتوای مخزن در Import: موفق
-- ممیزی وابستگی‌ها پس از ارتقای Pillow: موفق
-- اسکن Secret در همان ممیزی: موفق
-- CI یک‌بار خطاهای Ruff را یافت؛ این خطاها در کد رفع شده‌اند. نتیجه اجرای CI روی آخرین Commit باید پیش از اعلام سبزشدن کامل گرفته شود.
-- تست‌های واقعی PostgreSQL در CI با PostgreSQL 16 اجرا می‌شوند؛ نتیجه نهایی آخرین اجرا را مبنا قرار بده، نه تست قدیمی محلی.
+- CI روی Commit `c746855e1c13aa7421abb8623119cf6909d047ed`: موفق — Run `47686304890`
+- Python: **159 passed، بدون Skip**؛ PostgreSQL 16 به‌عنوان سرویس تست متصل بود و تست‌های Integration نیز در همین اجرا عبور کردند.
+- Coverage: **72%**
+- Ruff: موفق
+- Python compile: موفق
+- Cloudflare Worker: **16 passed، صفر failed/skipped** و هر دو Worker از نظر JavaScript syntax معتبرند.
+- Public repository scanner: موفق (heuristic)
+- Dependency Security Audit: موفق — Run `47686304903`؛ هم `pip-audit` و هم اسکن مخزن موفق بودند.
+- هیچ‌یک از این تست‌ها جایگزین اتصال به Supabase، Cloudflare و Meta واقعی نیستند.
 
 ## وضعیت سرویس‌های خارجی
 طبق آخرین وضعیت اعلام‌شده:
