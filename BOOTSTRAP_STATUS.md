@@ -1,69 +1,67 @@
-# Bootstrap transfer status
+# وضعیت انتقال و استقرار اولیه — ردپای حقیقت
 
-This repository is intentionally independent from the Lenya project.
+آخرین به‌روزرسانی: 2026-12-06
 
-## Current execution target
-- Active branch: `main` (as explicitly requested by the repository owner)
-- Repository visibility: Public
-- Instagram publishing: disabled until external credentials and live preflight are configured
+## وضعیت مخزن
+- مخزن عمومی: `moeinmehrabanstarboy/instagram-automation`
+- شاخه فعال و هدف همه Workflowها: `main`
+- انتقال ZIP اولیه: **موفق**
+- شاخه و مخزن پروژه Lenya هیچ ارتباطی با این پروژه ندارند.
+- فایل/Workflow یک‌بارمصرف Import پس از موفقیت حذف شده است؛ نیازی به آپلود مجدد ZIP یا ساخت نشانگر نیست.
 
-## Import state
-The recovered local v1 artifact is a ZIP archive containing 77 project files. The earlier partial base64-segment transfer is retained only as historical bootstrap material and is no longer the active import path.
+## انتقال منبع
+- ZIP دریافت‌شده: 145,529 بایت
+- SHA-256 تأییدشده: `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`
+- فایل‌های استخراج‌شده: 77
+- اجرای نهایی Import در GitHub Actions: موفق
+- Commit واردسازی: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
+- کد اصلی، Migration دیتابیس، تست‌ها و فایل‌های پیکربندی وارد مخزن شده‌اند.
+- نام فایل بارگذاری‌شده با نام اولیه مورد انتظار متفاوت بود؛ Importer برای پذیرش نام واقعی اصلاح شد.
+- محدودیت مجوز GitHub App برای Push کردن فایل‌های `.github/workflows` رعایت شد؛ Workflowهای پروژه جداگانه روی `main` ثبت شدند.
+- Importer یک‌بارمصرف حذف شده است.
 
-The importer workflow now expects `bootstrap/source.zip`, verifies it against `bootstrap/SHA256`, checks archive paths, extracts the project, and runs the public-repository validator. The expected SHA-256 is pinned in `bootstrap/SHA256`.
+## تغییرات و اصلاح‌های انجام‌شده
+- Workflowهای CI، ممیزی امنیت وابستگی‌ها، تولید محتوا، بازیابی، Preflight، استقرار Cloudflare، پشتیبان‌گیری و بررسی Backup روی `main` ثبت شده‌اند.
+- انتشار واقعی با پیش‌فرض `PUBLISH_ENABLED=false` و `DRY_RUN=true` خاموش است.
+- وابستگی Pillow از نسخه آسیب‌پذیر 12.3.0 به محدوده نسخه اصلاح‌شده 13.x ارتقا یافته است.
+- ممیزی GitHub Actions پس از اصلاح Pillow موفق شد؛ `pip-audit` و اسکن مخزن هر دو موفق بودند.
+- اشکال‌های Lint در چند مرحله اصلاح شدند؛ اجرای کامل CI باید به‌عنوان معیار نهایی بررسی شود.
+- زمان‌بند Cloudflare و راهنماها با شاخه `main` هماهنگ شده‌اند.
+- Workflow پشتیبان‌گیری اصلاح شده تا متغیرهای اتصال PostgreSQL را در فایل موقت محدودشده ذخیره کند؛ این مسیر هنوز به‌دلیل نساختن Supabase در برابر سرویس واقعی آزمایش نشده است.
 
-The importer remains dormant until `bootstrap/source.zip` and `bootstrap/IMPORT_READY` are present. Do not create the marker before the exact ZIP has been uploaded and verified.
+## نتایج تست
+### تست‌های محلی آرشیو پیش از انتقال
+- Python: 158 موفق، 1 تست PostgreSQL ردشده به‌علت نبود `TEST_DATABASE_URL`
+- Cloudflare Worker: 16 موفق
+- بررسی Compile و Syntax جاوااسکریپت: موفق
+- اسکن heuristic مخزن عمومی: موفق
+- نصب ابزارهای تازه در محیط محلی به‌دلیل نبود دسترسی شبکه/DNS ممکن نشد؛ بنابراین Ruff محلی اجرا نشده است.
 
-## Local v1 validation (previously completed)
-- Python tests: 158 passed
-- Cloudflare Worker tests: 16 passed
-- Syntax/compile checks: passed
-- Public repository secret scan: passed
-- PostgreSQL integration test: skipped because `TEST_DATABASE_URL` was not configured
-- Coverage: 65%
-- Ruff: not run because installing the tool was blocked by unavailable network/package cache
+### GitHub Actions
+- Import و استخراج امن: موفق
+- اعتبارسنجی محتوای مخزن در Import: موفق
+- ممیزی وابستگی‌ها پس از ارتقای Pillow: موفق
+- اسکن Secret در همان ممیزی: موفق
+- CI یک‌بار خطاهای Ruff را یافت؛ این خطاها در کد رفع شده‌اند. نتیجه اجرای CI روی آخرین Commit باید پیش از اعلام سبزشدن کامل گرفته شود.
+- تست‌های واقعی PostgreSQL در CI با PostgreSQL 16 اجرا می‌شوند؛ نتیجه نهایی آخرین اجرا را مبنا قرار بده، نه تست قدیمی محلی.
 
-These are local results, not GitHub Actions results.
+## وضعیت سرویس‌های خارجی
+طبق آخرین وضعیت اعلام‌شده:
+- Supabase: `not_created`
+- Cloudflare: `account_only`
+- ارائه‌دهنده هوش مصنوعی: `not_created`
+- حساب Instagram: `not_created`
+- سیاست هزینه: صفر؛ هیچ پلن پولی یا Trial فعال نشده است.
 
-## Recovered local artifact and revalidation (2026-12-06)
-- The previously generated `instagram-automation-v1.zip` was recovered from the project file library (145,529 bytes; SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`).
-- Archive contains 77 project files and was extracted for verification.
-- Re-run results: Python tests 158 passed, 1 PostgreSQL integration test skipped because `TEST_DATABASE_URL` is unset; Cloudflare Worker tests 16 passed; Python compile and JavaScript syntax checks passed; public repository scanner passed.
-- Important transfer mismatch: the recovered artifact is ZIP, while the dormant importer expects a gzip-compressed tar archive. It must be converted to the expected format (or importer adapted) before import; do not create `IMPORT_READY` until the artifact and checksum are aligned.
-- These are local revalidation results, not GitHub Actions or live-service results.
+هیچ سرویس خارجی در این کار ساخته یا Deploy نشده و هیچ پست واقعی منتشر نشده است.
 
-## Remaining work
-1. Upload the recovered ZIP as `bootstrap/source.zip` (SHA-256 pinned in `bootstrap/SHA256`).
-2. Create `bootstrap/IMPORT_READY` to trigger the importer.
-3. Observe the import workflow and verify all imported paths on `main`.
-4. Run CI on GitHub and fix any failures.
-5. Configure Supabase, Cloudflare and Meta credentials through secrets/settings.
-6. Run live preflight and a non-publication check.
-7. Perform a permitted test publish and verify returned media ID, permalink and analytics.
+## موارد باقی‌مانده
+1. تکمیل و سبزشدن CI روی آخرین Commit؛ شامل Lint، Compile، تست‌های Python با PostgreSQL، تست Worker و اسکن مخزن.
+2. بازبینی نهایی کد و Migrationها، Workflowهای Backup و بازیابی و اجرای تست‌های امنیتی.
+3. ایجاد Supabase در پلن رایگان، ساخت Bucket رسانه عمومی و Backup خصوصی، ثبت Secrets و اجرای Migration؛ اطلاعات خصوصی/پرونده نباید به Gemini ارسال شود.
+4. راه‌اندازی GitHub App و Deploy زمان‌بند و داشبورد Cloudflare.
+5. انتخاب ارائه‌دهنده AI رایگان در صورت نیاز؛ سهمیه و سیاست نگهداری داده باید قبل از استفاده دوباره بررسی شود.
+6. اتصال حساب Instagram Professional و مجوزهای Meta توسط مالک واجد شرایط و با رعایت الزامات پلتفرم.
+7. Preflight زنده، اجرای Dry Run، سپس یک انتشار آزمایشی محدود با تأیید صریح مالک و بررسی شناسه/لینک رسانه و Analytics.
 
-Do not claim live Instagram publishing is operational until step 7 succeeds.
-
-
-## Infrastructure readiness (2026-12-06)
-- User-reported provider states: Supabase not_created; Cloudflare account_only; AI provider not_created; Instagram not_created; zero-cost policy.
-- Verified repository state: no application source root, Supabase config, or Wrangler config is present on main yet. The initial source transfer remains incomplete (segments 1–17 staged; original segments 18–30 absent).
-- Added `docs/INFRASTRUCTURE_SETUP.md` in commit `43d37d7989bcfe9ee601555bb6117e2a134ca3e0`. It documents the zero-cost guardrails, provider setup sequence, secret-handling requirements, and go-live gates.
-- No Supabase project, Cloudflare Worker/Cron, AI API key, Meta app, or Instagram publishing connection has been created or deployed by this work.
-- Do not create placeholder secrets or configure production integrations until the full source archive is imported and actual configuration contracts can be reviewed.
-- Real publishing remains disabled.
-
-
-## Importer recovery update (2026-12-06)
-- Recovered archive is confirmed as a 145,529-byte ZIP with 71 project files and SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`.
-- Replaced the dormant importer in commit `d8264a038d4bc150969f30b6ac2e97a9cac22d93` so it accepts the verified ZIP, rejects unsafe paths, requires the expected project root and at least 60 files, then runs the public-repository scanner.
-- Added the pinned checksum in commit `fc4b7a885bfa2fb6d4ce7dec3ef71079170afe82`.
-- Remaining manual repository action: upload the recovered ZIP as `bootstrap/source.zip`, then create `bootstrap/IMPORT_READY`. The importer is not triggered until both exist.
-- No external service credentials or deployments have been created. Real publishing remains disabled.
-
-
-## Importer verification rerun (2026-12-06)
-- Replayed the updated ZIP verification/extraction logic locally against the recovered artifact: SHA-256 matched, 77 files extracted, expected project root present.
-- Public repository secret scanner: passed (heuristic scan).
-- Python test suite: 158 passed, 1 skipped (PostgreSQL integration requires `TEST_DATABASE_URL`).
-- Cloudflare Worker tests: 16 passed.
-- These are local artifact checks; the GitHub Actions importer has not run because `bootstrap/source.zip` and `bootstrap/IMPORT_READY` still need to be uploaded/created.
+تا عبور از مرحله 7، پروژه آماده انتشار واقعی یا زمان‌بندی عملیاتی اعلام نمی‌شود.
