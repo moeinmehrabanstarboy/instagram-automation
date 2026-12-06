@@ -40,14 +40,16 @@
 ### GitHub Actions — آخرین اجرای تأییدشده
 - Import و استخراج امن: موفق
 - اعتبارسنجی محتوای مخزن در Import: موفق
-- CI روی Commit `c746855e1c13aa7421abb8623119cf6909d047ed`: موفق — Run `47686304890`
-- Python: **159 passed، بدون Skip**؛ PostgreSQL 16 به‌عنوان سرویس تست متصل بود و تست‌های Integration نیز در همین اجرا عبور کردند.
+- آخرین Commit تأییدشده: `a72ad4e05315d805d4270a73057bd37678399fa0`
+- CI: موفق — Run `47686547505`
+- Python: **160 passed، صفر failed، صفر skipped**؛ PostgreSQL 16 به‌عنوان سرویس تست متصل بود و تست‌های Integration نیز اجرا و موفق شدند.
 - Coverage: **72%**
 - Ruff: موفق
 - Python compile: موفق
-- Cloudflare Worker: **16 passed، صفر failed/skipped** و هر دو Worker از نظر JavaScript syntax معتبرند.
+- اسکریپت‌های Bash تمام Workflowها: بررسی نحو با `bash -n` موفق
+- Cloudflare Worker: **16 passed، صفر failed، صفر skipped** و هر دو Worker از نظر JavaScript syntax معتبرند.
 - Public repository scanner: موفق (heuristic)
-- Dependency Security Audit: موفق — Run `47686304903`؛ هم `pip-audit` و هم اسکن مخزن موفق بودند.
+- Dependency Security Audit: موفق — Run `47686547614`؛ هم `pip-audit` و هم اسکن مخزن موفق بودند.
 - هیچ‌یک از این تست‌ها جایگزین اتصال به Supabase، Cloudflare و Meta واقعی نیستند.
 
 ## وضعیت سرویس‌های خارجی
