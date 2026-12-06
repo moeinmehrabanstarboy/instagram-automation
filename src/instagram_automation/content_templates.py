@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 TEMPLATES: dict[str, dict[str, Any]] = {
     "phishing": {
         "keywords": ("فیشینگ", "پیامک جعلی", "لینک", "پیام مشکوک", "phish", "sms"),
