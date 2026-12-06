@@ -8,14 +8,11 @@ This repository is intentionally independent from the Lenya project.
 - Instagram publishing: disabled until external credentials and live preflight are configured
 
 ## Import state
-The tested local v1 source archive is being transferred in base64 segments. Segments 1–17 have been staged and individually checked against their Git blob SHA-1 values. Some large segments are split into ordered subsegments to avoid truncation during transfer:
-- source segment 10: six ordered subsegments
-- source segment 15: five ordered subsegments
-- source segment 17: five ordered subsegments
+The recovered local v1 artifact is a ZIP archive. The earlier partial base64-segment transfer is retained only as historical bootstrap material and is no longer the active import path.
 
-The importer currently expects 43 staged files (30 source segments plus the additional split files). The remaining original source segments 18–30 have not yet been staged.
+The importer workflow now expects `bootstrap/source.zip`, verifies it against `bootstrap/SHA256`, checks archive paths, extracts the project, and runs the public-repository validator. The expected SHA-256 is pinned in `bootstrap/SHA256`.
 
-The importer workflow is deliberately dormant until `bootstrap/IMPORT_READY` exists. Do not create that marker or dispatch the importer until every segment is present, the combined archive SHA-256 matches `bootstrap/SHA256`, and the repository public-content validation passes.
+The importer remains dormant until `bootstrap/source.zip` and `bootstrap/IMPORT_READY` are present. Do not create the marker before the exact ZIP has been uploaded and verified.
 
 ## Local v1 validation (previously completed)
 - Python tests: 158 passed
@@ -36,8 +33,8 @@ These are local results, not GitHub Actions results.
 - These are local revalidation results, not GitHub Actions or live-service results.
 
 ## Remaining work
-1. Stage and verify source segments 18–30.
-2. Add the expected archive SHA-256 and `IMPORT_READY` marker.
+1. Upload the recovered ZIP as `bootstrap/source.zip` (SHA-256 pinned in `bootstrap/SHA256`).
+2. Create `bootstrap/IMPORT_READY` to trigger the importer.
 3. Observe the import workflow and verify all imported paths on `main`.
 4. Run CI on GitHub and fix any failures.
 5. Configure Supabase, Cloudflare and Meta credentials through secrets/settings.
@@ -54,3 +51,11 @@ Do not claim live Instagram publishing is operational until step 7 succeeds.
 - No Supabase project, Cloudflare Worker/Cron, AI API key, Meta app, or Instagram publishing connection has been created or deployed by this work.
 - Do not create placeholder secrets or configure production integrations until the full source archive is imported and actual configuration contracts can be reviewed.
 - Real publishing remains disabled.
+
+
+## Importer recovery update (2026-12-06)
+- Recovered archive is confirmed as a 145,529-byte ZIP with 71 project files and SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`.
+- Replaced the dormant importer in commit `d8264a038d4bc150969f30b6ac2e97a9cac22d93` so it accepts the verified ZIP, rejects unsafe paths, requires the expected project root and at least 60 files, then runs the public-repository scanner.
+- Added the pinned checksum in commit `fc4b7a885bfa2fb6d4ce7dec3ef71079170afe82`.
+- Remaining manual repository action: upload the recovered ZIP as `bootstrap/source.zip`, then create `bootstrap/IMPORT_READY`. The importer is not triggered until both exist.
+- No external service credentials or deployments have been created. Real publishing remains disabled.
