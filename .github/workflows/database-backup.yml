@@ -97,7 +97,7 @@ jobs:
           chmod 600 "$TMP_DIR/curl.conf"
           # Parse the PostgreSQL URL into libpq environment variables so its password
           # is not passed as a pg_dump command-line argument.
-          python - <<'PY'
+          python - <<'PY' > "$TMP_DIR/pg.env"
           import os, shlex
           from urllib.parse import parse_qs, unquote, urlsplit
           value = urlsplit(os.environ["DATABASE_URL"])
