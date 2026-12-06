@@ -1,0 +1,102 @@
+name: One-time initial source import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bootstrap/IMPORT_READY"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: initial-source-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[bootstrap-import]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reconstruct and verify source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64
+          import hashlib
+          import pathlib
+          import shutil
+          import tarfile
+
+          bootstrap = pathlib.Path("bootstrap")
+          parts = sorted(bootstrap.glob("source-*.b64"))
+          if len(parts) != 30:
+              raise SystemExit(f"Expected 30 source chunks, found {len(parts)}")
+
+          encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
+          archive = base64.b64decode(encoded, validate=True)
+          expected = (bootstrap / "SHA256").read_text(encoding="ascii").strip()
+          actual = hashlib.sha256(archive).hexdigest()
+          if actual != expected:
+              raise SystemExit("Source archive SHA-256 mismatch; refusing import")
+
+          archive_path = pathlib.Path("/tmp/instagram-automation-source.tar.gz")
+          archive_path.write_bytes(archive)
+          destination = pathlib.Path("/tmp/instagram-automation-import")
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with tarfile.open(archive_path, "r:gz") as tf:
+              members = tf.getmembers()
+              if not members:
+                  raise SystemExit("Source archive is empty")
+              for member in members:
+                  name = pathlib.PurePosixPath(member.name)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {member.name}")
+              tf.extractall(destination, filter="data")
+
+          source = destination / "instagram-automation"
+          if not source.is_dir() or not (source / "pyproject.toml").is_file():
+              raise SystemExit("Expected project root or pyproject.toml is missing")
+
+          copied = 0
+          for item in source.rglob("*"):
+              if not item.is_file():
+                  continue
+              target = pathlib.Path(".") / item.relative_to(source)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(item, target)
+              copied += 1
+
+          if copied < 60:
+              raise SystemExit(f"Unexpectedly small import: {copied} files")
+          pathlib.Path(".github/workflows/import-source.yml").unlink(missing_ok=True)
+          shutil.rmtree("bootstrap")
+          print(f"Imported and verified {copied} project files")
+          PY
+
+      - name: Validate public repository contents
+        run: python scripts/validate_public_repo.py
+
+      - name: Commit imported application
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: import initial instagram automation v1 [bootstrap-import]"
+          git push origin main
