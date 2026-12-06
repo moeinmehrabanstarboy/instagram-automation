@@ -28,6 +28,13 @@ The importer workflow is deliberately dormant until `bootstrap/IMPORT_READY` exi
 
 These are local results, not GitHub Actions results.
 
+## Recovered local artifact and revalidation (2026-12-06)
+- The previously generated `instagram-automation-v1.zip` was recovered from the project file library (145,529 bytes; SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`).
+- Archive contains 71 project files and was extracted for verification.
+- Re-run results: Python tests 158 passed, 1 PostgreSQL integration test skipped because `TEST_DATABASE_URL` is unset; Cloudflare Worker tests 16 passed; Python compile and JavaScript syntax checks passed; public repository scanner passed.
+- Important transfer mismatch: the recovered artifact is ZIP, while the dormant importer expects a gzip-compressed tar archive. It must be converted to the expected format (or importer adapted) before import; do not create `IMPORT_READY` until the artifact and checksum are aligned.
+- These are local revalidation results, not GitHub Actions or live-service results.
+
 ## Remaining work
 1. Stage and verify source segments 18–30.
 2. Add the expected archive SHA-256 and `IMPORT_READY` marker.
