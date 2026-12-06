@@ -8,7 +8,7 @@ This repository is intentionally independent from the Lenya project.
 - Instagram publishing: disabled until external credentials and live preflight are configured
 
 ## Import state
-The recovered local v1 artifact is a ZIP archive. The earlier partial base64-segment transfer is retained only as historical bootstrap material and is no longer the active import path.
+The recovered local v1 artifact is a ZIP archive containing 77 project files. The earlier partial base64-segment transfer is retained only as historical bootstrap material and is no longer the active import path.
 
 The importer workflow now expects `bootstrap/source.zip`, verifies it against `bootstrap/SHA256`, checks archive paths, extracts the project, and runs the public-repository validator. The expected SHA-256 is pinned in `bootstrap/SHA256`.
 
@@ -27,7 +27,7 @@ These are local results, not GitHub Actions results.
 
 ## Recovered local artifact and revalidation (2026-12-06)
 - The previously generated `instagram-automation-v1.zip` was recovered from the project file library (145,529 bytes; SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`).
-- Archive contains 71 project files and was extracted for verification.
+- Archive contains 77 project files and was extracted for verification.
 - Re-run results: Python tests 158 passed, 1 PostgreSQL integration test skipped because `TEST_DATABASE_URL` is unset; Cloudflare Worker tests 16 passed; Python compile and JavaScript syntax checks passed; public repository scanner passed.
 - Important transfer mismatch: the recovered artifact is ZIP, while the dormant importer expects a gzip-compressed tar archive. It must be converted to the expected format (or importer adapted) before import; do not create `IMPORT_READY` until the artifact and checksum are aligned.
 - These are local revalidation results, not GitHub Actions or live-service results.
@@ -59,3 +59,11 @@ Do not claim live Instagram publishing is operational until step 7 succeeds.
 - Added the pinned checksum in commit `fc4b7a885bfa2fb6d4ce7dec3ef71079170afe82`.
 - Remaining manual repository action: upload the recovered ZIP as `bootstrap/source.zip`, then create `bootstrap/IMPORT_READY`. The importer is not triggered until both exist.
 - No external service credentials or deployments have been created. Real publishing remains disabled.
+
+
+## Importer verification rerun (2026-12-06)
+- Replayed the updated ZIP verification/extraction logic locally against the recovered artifact: SHA-256 matched, 77 files extracted, expected project root present.
+- Public repository secret scanner: passed (heuristic scan).
+- Python test suite: 158 passed, 1 skipped (PostgreSQL integration requires `TEST_DATABASE_URL`).
+- Cloudflare Worker tests: 16 passed.
+- These are local artifact checks; the GitHub Actions importer has not run because `bootstrap/source.zip` and `bootstrap/IMPORT_READY` still need to be uploaded/created.
