@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import re
 from collections.abc import Callable
 
 from instagram_automation.public_fetch import UnsafeRemoteURL, validate_public_https_url
