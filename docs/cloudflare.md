@@ -49,11 +49,11 @@ wrangler secret put META_GRAPH_API_VERSION
 - `CLOUDFLARE_API_TOKEN`: توکن Cloudflare با دسترسی Worker Scripts: Edit برای حساب موردنظر.
 - `CLOUDFLARE_ACCOUNT_ID`: شناسه حساب Cloudflare.
 
-سپس از مسیر Actions → Deploy Cloudflare Workers، Worker موردنظر را انتخاب و اجرا کن. Workflow فقط از شاخه `development` کد را مستقر می‌کند.
+سپس از مسیر Actions → Deploy Cloudflare Workers، Worker موردنظر را انتخاب و اجرا کن. Workflow فقط از شاخه `main` کد را مستقر می‌کند.
 
 ## ۴. بررسی پس از استقرار
 
-- زمان‌بند باید `workflow_dispatch` را روی شاخه `development` اجرا کند.
+- زمان‌بند باید `workflow_dispatch` را روی شاخه `main` اجرا کند.
 - endpoint دستی فقط درخواست POST دارای Bearer token معتبر را می‌پذیرد.
 - داشبورد روی `/` باز می‌شود و اطلاعات عملیاتی را فقط پس از اعتبارسنجی توکن نشان می‌دهد.
 - `truth-trail preflight --remote` را از GitHub Actions اجرا کن تا اتصال واقعی PostgreSQL، Bucket و Meta account بررسی شود.
@@ -63,4 +63,4 @@ wrangler secret put META_GRAPH_API_VERSION
 
 ## ۵. زمان‌بندی و اجرای پشتیبان
 
-Cloudflare در دقیقه ۱۷ هر ساعت بیدار می‌شود و فقط وقتی ساعت محلی منطقه `TIMEZONE` برابر `08:17` باشد Workflow را اجرا می‌کند. مقدار پیش‌فرض در `wrangler.toml` برابر `Europe/Berlin` است؛ برای تغییر ساعت انتشار، تابع `shouldDispatchAtLocalTime` و تست‌هایش را نیز هماهنگ کن. این روش تغییر ساعت تابستانی/زمستانی را خودکار رعایت می‌کند. زمان‌بندی GitHub Actions در `07:53 UTC` مسیر پشتیبان است. هر دو از شناسه روزانه یکسان مبتنی بر UTC استفاده می‌کنند؛ اجرای دوم باید `already_completed` بگیرد و پست تکراری نسازد. شاخه پیش‌فرض مخزن باید `development` باشد تا GitHub فایل‌های Workflow زمان‌بندی‌شده را پیدا کند.
+Cloudflare در دقیقه ۱۷ هر ساعت بیدار می‌شود و فقط وقتی ساعت محلی منطقه `TIMEZONE` برابر `08:17` باشد Workflow را اجرا می‌کند. مقدار پیش‌فرض در `wrangler.toml` برابر `Europe/Berlin` است؛ برای تغییر ساعت انتشار، تابع `shouldDispatchAtLocalTime` و تست‌هایش را نیز هماهنگ کن. این روش تغییر ساعت تابستانی/زمستانی را خودکار رعایت می‌کند. زمان‌بندی GitHub Actions در `07:53 UTC` مسیر پشتیبان است. هر دو از شناسه روزانه یکسان مبتنی بر UTC استفاده می‌کنند؛ اجرای دوم باید `already_completed` بگیرد و پست تکراری نسازد. شاخه پیش‌فرض مخزن باید `main` باشد تا GitHub فایل‌های Workflow زمان‌بندی‌شده را پیدا کند.
