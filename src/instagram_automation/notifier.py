@@ -8,8 +8,8 @@ from datetime import datetime
 from uuid import UUID
 
 from instagram_automation.public_fetch import (
-    _SameHostHTTPSRedirect,
     UnsafeRemoteURL,
+    _SameHostHTTPSRedirect,
     validate_public_https_url,
 )
 
