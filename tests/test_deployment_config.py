@@ -62,6 +62,14 @@ def test_publishing_workflows_scope_secrets_to_required_steps():
                 "Send a privacy-safe failure notification",
             },
         },
+        "cloudflare-deploy.yml": {
+            "provider_steps": {
+                "Validate Cloudflare credentials",
+                "Deploy daily dispatch worker",
+                "Deploy private admin dashboard",
+                "Send a privacy-safe failure notification",
+            },
+        },
     }
     for filename, spec in workflow_specs.items():
         path = ROOT / ".github/workflows" / filename
@@ -84,6 +92,16 @@ def test_publishing_workflows_scope_secrets_to_required_steps():
                 if step.get("name", "").lower().startswith(("install", "set up", "checkout")):
                     assert not secret_values
         assert spec["provider_steps"].issubset({step.get("name") for job in workflow["jobs"].values() for step in job["steps"]})
+
+    # Enforce the no-inherited-secrets rule for every workflow, not only the
+    # workflows which have additional provider-specific scope assertions.
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        for value in workflow.get("env", {}).values():
+            assert "secrets." not in str(value), path.name
+        for job_name, job in workflow.get("jobs", {}).items():
+            for value in job.get("env", {}).values():
+                assert "secrets." not in str(value), f"{path.name}:{job_name}"
 
 def test_github_workflows_use_node24_compatible_action_majors():
     workflow_dir = ROOT / ".github/workflows"
