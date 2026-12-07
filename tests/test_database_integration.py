@@ -31,9 +31,9 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     broken_dir = tmp_path / "broken-migrations"
     broken_dir.mkdir()
     (broken_dir / "001_create_probe.sql").write_text(
-        "CREATE TABLE migration_rollback_probe (id INTEGER);\\n", encoding="utf-8"
+        "CREATE TABLE migration_rollback_probe (id INTEGER);\n", encoding="utf-8"
     )
-    (broken_dir / "002_invalid.sql").write_text("THIS IS NOT VALID SQL;\\n", encoding="utf-8")
+    (broken_dir / "002_invalid.sql").write_text("THIS IS NOT VALID SQL;\n", encoding="utf-8")
     with pytest.raises(DatabaseError):
         store.migrate(broken_dir)
     with store.connection() as conn:
