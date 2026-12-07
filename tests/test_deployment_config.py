@@ -176,6 +176,9 @@ def test_database_backup_workflow_encrypts_before_private_upload():
     assert "--output \"$TMP_DIR/verified.dump\" --decrypt" in script
     assert "pg_restore --list \"$TMP_DIR/verified.dump\" >/dev/null" in script
     assert script.index("pg_restore --list \"$TMP_DIR/verified.dump\"") < script.index("OLD_STATUS=")
+    assert script.index("unset SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL") < script.index("pg_dump --format=custom")
+    assert 'BASE_URL="${SUPABASE_BASE_URL}/storage/v1/object"' in script
+    assert script.index("unset PGPASSWORD") < script.index("gpg --batch")
     assert 'python - <<\'PY\' > "$TMP_DIR/pg.env"' in script
     assert 'source "$TMP_DIR/pg.env"' in script
     assert "permissions:" in workflow_text and "contents: read" in workflow_text
