@@ -34,7 +34,7 @@ truth-trail migrate --check
 1. در Settings → Secrets and variables → Actions، فقط Secret با نام `DATABASE_URL` را ثبت کن. URL باید اتصال PostgreSQL با TLS و `sslmode=require` یا سخت‌گیرانه‌تر باشد.
 2. مطمئن شو Backup فعلی دیتابیس موجود است و آخرین Snapshot با Workflow بررسی Backup اعتبارسنجی شده است.
 3. Workflow دستی فقط وقتی در رابط Actions قابل اجراست که فایل آن روی شاخه پیش‌فرض مخزن (`main`) موجود باشد. ابتدا Pull Request شاخه `development` را بازبینی و پس از تأیید مدیر ادغام کن؛ سپس در Actions، Workflow با نام **Apply versioned PostgreSQL migrations** را از شاخه بررسی‌شده اجرا کن.
-4. اجرای پیش‌فرض فقط Migration status را می‌خواند. برای اعمال واقعی باید گزینه `confirm_apply` را آگاهانه روی true تنظیم کنی.
+4. اجرای پیش‌فرض فقط Migration status را می‌خواند. برای اعمال واقعی باید هم `confirm_apply=true` و هم `backup_verified=true` را پس از تأیید دستی Backup تنظیم کنی. Workflow اعمال واقعی را فقط از شاخه `main` می‌پذیرد.
 5. خروجی اجرا را بررسی کن. مقدار Secret، پسورد و URL اتصال در Log چاپ نمی‌شوند.
 
 Workflow فقط `DATABASE_URL` را مصرف می‌کند؛ برای اجرای SQL به `SUPABASE_SERVICE_ROLE_KEY` نیاز ندارد. دسترسی مستقیم دیتابیس از GitHub Runner یک عملیات حساس است؛ دسترسی مخزن و افراد مجاز به اجرای Workflow را محدود نگه دار.
