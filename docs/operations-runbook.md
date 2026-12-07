@@ -23,7 +23,7 @@
 - کلید `service_role` فقط در GitHub Secrets و محیط Worker مجاز نگهداری شود؛ در مرورگر، مخزن، Issue یا لاگ قرار نگیرد.
 - اتصال PostgreSQL باید TLS داشته باشد (`sslmode=require` یا سخت‌گیرانه‌تر).
 - وضعیت Migrationها را بدون تغییر دیتابیس با `truth-trail migrate --check` بررسی کن. برای مسیر کنترل‌شده اجرای واقعی، فقط از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ پیش‌فرض آن check-only است و اعمال واقعی فقط از شاخه `main` و با تأیید صریح `confirm_apply=true` و `backup_verified=true` (وجود Backup معتبر و تأییدشده) انجام می‌شود.
-- قرارداد نسخه‌بندی، checksum، قفل تراکنشی و دستورالعمل Backup پیش از Migration در [`database-migrations.md`](database-migrations.md) توضیح داده شده است.
+- برای اجرای واقعی علاوه بر `DATABASE_URL` باید Secrets مربوط به Backup (`SUPABASE_URL`، `SUPABASE_SERVICE_ROLE_KEY` و `BACKUP_ENCRYPTION_PASSPHRASE`) در GitHub ثبت باشند؛ Workflow قبل از اجرای Migration، Snapshot رمزگذاری‌شده را واقعاً بررسی می‌کند. قرارداد نسخه‌بندی و checksum در [`database-migrations.md`](database-migrations.md) آمده است.
 - برای دسترسی مستقیم از مرورگر، هیچ Policy عمومی برای جدول‌ها اضافه نکن. داشبورد از سمت Worker و با کلید سروری فقط داده‌های تجمیعی را می‌خواند.
 
 ## ۳. تنظیم GitHub Secrets و Variables
@@ -95,7 +95,7 @@ Worker داشبورد مدیریتی باید Secrets زیر را داشته ب�
 ## ۶. ترتیب راه‌اندازی و روشن‌کردن انتشار
 
 1. تمام Secrets/Variables لازم را ثبت کن.
-2. ابتدا وضعیت Migration را در Workflow دستی بررسی کن؛ پس از تأیید Backup و نسخه فایل‌ها، اجرای واقعی را با `confirm_apply=true` جداگانه تأیید کن.
+2. ابتدا وضعیت Migration را در Workflow دستی بررسی کن. برای Apply باید `confirm_apply=true` و `backup_verified=true` باشد؛ Workflow خودش Backup فعلی را اعتبارسنجی می‌کند و در صورت شکست بررسی هیچ SQLای اجرا نمی‌شود.
 3. در GitHub Actions، Workflowهای CI و Security Audit را اجرا کن.
 4. Workerها را Deploy کن.
 5. Workflow دستی **Check live publishing readiness (no publishing)** را اجرا کن؛ این Workflow فقط بررسی خواندنی انجام می‌دهد و انتشار را خاموش نگه می‌دارد.
