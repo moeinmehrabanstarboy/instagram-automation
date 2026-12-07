@@ -59,13 +59,13 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Verified development head: `9929e500f804824e8ef87dbef1344f4c65ea456a`.
-- Push CI run `47787437980`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Pull Request CI run `47787445786`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Dependency security audit: Push `47787437809` and Pull Request `47787446146`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
+- Verified development head: `91c379a17e0b474439633b684607702828220a91`.
+- Push CI run `47787842547`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Pull Request CI run `47787849883`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Dependency security audit: Push `47787842622` and Pull Request `47787849919`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
 - Ruff lint, Python compile, PostgreSQL 16 migration/integration, CLI apply guards, atomic rollback, idempotency, checksum drift, RLS/grant checks, and CRLF/LF portability: **PASS**.
 - Both Cloudflare Worker syntax checks and all **16 Worker tests**: **PASS**.
-- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and public-repository heuristic secret scan: **PASS**.
+- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and backup subprocess secret isolation: **PASS**.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
 - Actions use major version 7; no Node.js 20 deprecation warning was present in the exact-head CI log.
 - CI and dependency audit are green on `development`; PR #5 remains open and no changes were merged to `main`.
