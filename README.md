@@ -73,7 +73,7 @@ python scripts/validate_public_repo.py
 2. از بخش Storage یک Bucket عمومی با نام `truth-trail-media` بساز. این Bucket فقط برای تصاویر نهایی عمومی است؛ فایل‌های مدرک، شکایت یا داده‌های قربانی را هرگز در آن قرار نده.
 3. در GitHub Secret با نام `DATABASE_URL`، رشته اتصال PostgreSQL با SSL قرار بده. برای GitHub Actions از اتصال Pooler مناسب محیط CI استفاده کن.
 4. مقادیر `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY` را فقط در GitHub Secrets قرار بده. Service Role Key هرگز نباید در کد مرورگر یا فایل عمومی باشد.
-5. برای بررسی بدون تغییر دیتابیس اجرا کن: `truth-trail migrate --check`. برای اعمال کنترل‌شده، Workflow دستی **Apply versioned PostgreSQL migrations** را در GitHub Actions اجرا کن؛ پیش‌فرض آن فقط بررسی است و اعمال واقعی نیازمند تأیید صریح `confirm_apply=true` است. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
+5. برای بررسی بدون تغییر دیتابیس اجرا کن: `truth-trail migrate --check`. برای اعمال کنترل‌شده، Workflow دستی **Apply versioned PostgreSQL migrations** را در GitHub Actions اجرا کن؛ پیش‌فرض آن فقط بررسی است؛ اعمال واقعی فقط از `main` و با تأیید `confirm_apply=true` و `backup_verified=true` انجام می‌شود. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
 
 RLS برای جداول اپلیکیشن فعال است و در این نسخه هیچ Policy عمومی برای anon/authenticated تعریف نشده است. دسترسی Backend از محیط امن سرور/CI انجام می‌شود. داشبورد عمومی نباید Service Role Key را به مرورگر ارسال کند.
 
