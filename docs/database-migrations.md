@@ -33,7 +33,7 @@ truth-trail migrate --check
 
 1. در Settings → Secrets and variables → Actions، فقط Secret با نام `DATABASE_URL` را ثبت کن. URL باید اتصال PostgreSQL با TLS و `sslmode=require` یا سخت‌گیرانه‌تر باشد.
 2. مطمئن شو Backup فعلی دیتابیس موجود است و آخرین Snapshot با Workflow بررسی Backup اعتبارسنجی شده است.
-3. در Actions، Workflow با نام **Apply versioned PostgreSQL migrations** را از شاخه بررسی‌شده اجرا کن.
+3. Workflow دستی فقط وقتی در رابط Actions قابل اجراست که فایل آن روی شاخه پیش‌فرض مخزن (`main`) موجود باشد. ابتدا Pull Request شاخه `development` را بازبینی و پس از تأیید مدیر ادغام کن؛ سپس در Actions، Workflow با نام **Apply versioned PostgreSQL migrations** را از شاخه بررسی‌شده اجرا کن.
 4. اجرای پیش‌فرض فقط Migration status را می‌خواند. برای اعمال واقعی باید گزینه `confirm_apply` را آگاهانه روی true تنظیم کنی.
 5. خروجی اجرا را بررسی کن. مقدار Secret، پسورد و URL اتصال در Log چاپ نمی‌شوند.
 
