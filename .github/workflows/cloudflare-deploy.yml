@@ -59,9 +59,6 @@ jobs:
           ADMIN_DASHBOARD_TOKEN: ${{ secrets.ADMIN_DASHBOARD_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
         run: |
           set -euo pipefail
           test "${#ADMIN_DASHBOARD_TOKEN}" -ge 32
@@ -134,9 +131,21 @@ jobs:
         working-directory: cloudflare/workers/admin-dashboard
         run: |
           set -euo pipefail
-          for name in ADMIN_DASHBOARD_TOKEN SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY INSTAGRAM_USER_ID INSTAGRAM_ACCESS_TOKEN META_GRAPH_API_VERSION SUPABASE_MEDIA_BUCKET; do
+          for name in ADMIN_DASHBOARD_TOKEN SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY SUPABASE_MEDIA_BUCKET; do
             printf '%s' "${!name}" | wrangler secret put "$name"
           done
+          if [ -n "${INSTAGRAM_USER_ID:-}${INSTAGRAM_ACCESS_TOKEN:-}${META_GRAPH_API_VERSION:-}" ]; then
+            test -n "${INSTAGRAM_USER_ID:-}"
+            test -n "${INSTAGRAM_ACCESS_TOKEN:-}"
+            test -n "${META_GRAPH_API_VERSION:-}"
+            [[ "$INSTAGRAM_USER_ID" =~ ^[0-9]+$ ]]
+            [[ "$META_GRAPH_API_VERSION" =~ ^v[0-9]+\.[0-9]+$ ]]
+            printf '%s' "$INSTAGRAM_USER_ID" | wrangler secret put INSTAGRAM_USER_ID
+            printf '%s' "$INSTAGRAM_ACCESS_TOKEN" | wrangler secret put INSTAGRAM_ACCESS_TOKEN
+            printf '%s' "$META_GRAPH_API_VERSION" | wrangler secret put META_GRAPH_API_VERSION
+          else
+            echo "Meta account is not configured; dashboard will report Instagram as not_configured."
+          fi
 
       - name: Send a privacy-safe failure notification
         if: ${{ failure() }}
