@@ -223,7 +223,8 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     apply_step = next(step for step in steps if step["name"] == "Apply pending migrations")
     assert "inputs.confirm_apply" in apply_step["if"]
     assert "inputs.backup_verified" in apply_step["if"]
-    assert apply_step["run"] == "truth-trail migrate"
+    assert apply_step["run"] == "truth-trail migrate --apply"
+    assert apply_step["env"]["MIGRATION_APPLY_APPROVED"] == "true"
     guard_step = next(step for step in steps if step["name"] == "Require backup verification acknowledgement")
     assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
     checkout_step = next(step for step in steps if step["name"] == "Checkout main")
