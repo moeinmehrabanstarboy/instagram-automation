@@ -42,7 +42,10 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; `truth-trail migrate` now defaults to status-only. Explicit `--apply` is rejected unless GitHub Actions is running on `main` with the workflow approval environment set. Migration re-runs are no-ops and changed/missing applied files stop safely. SHA-256 checksums normalize CRLF/LF for Windows/Linux parity.
 - Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and the entire job is main-only with an explicit main checkout. Actual application requires `confirm_apply=true` and `backup_verified=true`; it validates `DATABASE_URL` TLS, verifies the latest encrypted private backup immediately before applying migrations, scopes Supabase secrets to the backup-verification step, and uses read-only repository permissions.
 - Added migration ordering/filename/line-ending/history tests, PostgreSQL integration assertions for read-only behavior, atomic rollback, idempotency and checksum drift, CLI apply-guard tests, workflow policy tests and `docs/database-migrations.md`.
-- Fixed two literal `\\n` sequences that had broken row breaks in the README Secrets/Variables tables.
+- Fixed two literal `\\n` sequences that had broken row breaks in the README Secrets/Variables tables and added a regression test.
+- Narrowed Supabase, Meta, Gemini and Cloudflare credentials from Workflow/Job-level environments to only the individual preflight, execution, validation and deploy steps which require them; added repository-wide tests to prevent inherited secrets.
+- Upgraded `actions/checkout`, `actions/setup-python` and `actions/setup-node` to major version 7 throughout all nine workflows, removing the observed Node.js 20 deprecation warning; added a regression test against the old major versions.
+- Strengthened the offline pipeline smoke test to inspect generated Persian/English fallback captions, five rendered carousel assets and the manifest in Dry Run without publishing.
 
 ## Test status
 ### Previously completed local archive checks
@@ -52,16 +55,18 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Verified development code commit: `a435b6d1c1b0c205e5ec1effc59b49156dd184fc`.
-- Pull Request CI run `47732325786`: **PASS**; Python suite **173 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Verified development code commit: `972de9b0f8be4386d380094da46179d1febf4c64`.
+- Push CI run `47755747303`: **PASS**; Python suite **176 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Dependency security audit run `47755747326`: **PASS**; `pip-audit` and the public-repository heuristic scan passed.
 - Ruff lint: PASS; Python compile: PASS.
-- PostgreSQL 16 integration: PASS, including migration-directory ordering, no-write status inspection, transactional rollback on a failing migration, idempotent rerun, history persistence and checksum-drift rejection.
-- CLI guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
+- PostgreSQL 16 integration: PASS, including migration ordering, read-only status inspection, atomic rollback, idempotency, history persistence and checksum-drift rejection.
+- CLI migration guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
 - CRLF/LF checksum portability tests: PASS.
-- Both Cloudflare Worker syntax checks: PASS; Worker tests **16 passed, 0 failed, 0 skipped**.
-- Workflow YAML/Bash validation and public repository heuristic secret scan: PASS.
-- Dependency security audit run `47732325789`: **PASS**; `pip-audit` and repository scan passed.
-- CI and security audit are green on `development`; changes are in PR #5 and are not merged to `main`.
+- Both Cloudflare Worker syntax checks and all **16 Worker tests**: PASS.
+- Workflow YAML/Bash validation, step-scoped secret policy tests, legacy Action-version regression tests, README table regression test and public-repository heuristic secret scan: PASS.
+- Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
+- Actions were upgraded to major version 7; the exact-head CI log contained no Node.js 20 deprecation warning.
+- CI and dependency audit are green on `development`; PR #5 remains open and no changes were merged to `main`.
 
 ### Verified `main` baseline (2026-12-06)
 - Latest main baseline commit: `b7b2001873b2d17f11ca048d100a6b99d51b30aa`.
