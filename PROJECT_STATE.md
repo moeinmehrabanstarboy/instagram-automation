@@ -51,15 +51,15 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest `development` verification (2026-12-07)
-- Latest verified development commit: `f91104e25d2a365fb072ff96d1045d7e75d62a0d`.
-- CI run `47732043829`: **PASS**; Python suite **173 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Latest verified development head at this checkpoint: `678f1cdc3ba55da75c22d6be29617ca4de2cf0eb`.
+- CI run `47732179691`: **PASS**; Python suite **173 passed, 0 failed, 0 skipped**; coverage **74%**.
 - Ruff lint: PASS; Python compile: PASS.
 - PostgreSQL 16 integration: PASS, including migration-directory ordering, no-write status inspection, transactional rollback on a failing migration, idempotent rerun, history persistence and checksum-drift rejection.
 - CLI guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
 - CRLF/LF checksum portability tests: PASS.
 - Both Cloudflare Worker syntax checks: PASS; Worker tests **16 passed, 0 failed, 0 skipped**.
 - Workflow YAML/Bash validation and public repository heuristic secret scan: PASS.
-- Dependency security audit run `47732047987`: **PASS**; `pip-audit` and repository scan passed.
+- Dependency security audit run `47732179791`: **PASS**; `pip-audit` and repository scan passed.
 - CI and security audit are green on `development`; changes are in PR #5 and are not merged to `main`.
 
 ### Verified `main` baseline (2026-12-06)
