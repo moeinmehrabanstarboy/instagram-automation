@@ -232,6 +232,8 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     assert verify_step["run"] == "python scripts/backup_tool.py verify"
     assert "SUPABASE_SERVICE_ROLE_KEY" in verify_step["env"]
     assert "BACKUP_ENCRYPTION_PASSPHRASE" in verify_step["env"]
+    assert "DATABASE_URL" not in verify_step["env"]
+    assert "SUPABASE_SERVICE_ROLE_KEY" not in workflow["jobs"]["migrate"]["env"]
     install_step = next(step for step in steps if step["name"] == "Install PostgreSQL backup verification tools")
     assert steps.index(install_step) < steps.index(verify_step) < steps.index(apply_step)
     workflow_text = workflow_path.read_text(encoding="utf-8")
