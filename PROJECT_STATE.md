@@ -1,6 +1,6 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-07
+Last updated: 2026-12-07 (post-merge reconciliation)
 
 ## Mission
 Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
@@ -8,8 +8,8 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 ## Repository and execution target
 - Repository: https://github.com/moeinmehrabanstarboy/instagram-automation
 - Visibility: Public
-- Active development branch: `development` (created from the verified `main` baseline `b7b2001873b2d17f11ca048d100a6b99d51b30aa`).
-- `main` remains the default scheduled execution branch and was not modified by the migration-runner work; merge only after review/approval.
+- Default and scheduled execution branch: `main`.
+- Active integration branch: `development`, fast-forward synchronized to `main` at `ccb0b5e5200b21b9e54ed39b67bdde60e39687e1` after all reviewed changes were merged.
 - Work on this repository is separate from Lenya.
 - Recovered source ZIP was uploaded and successfully imported. The one-time import workflow was deleted after success.
 - Imported source commit: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
@@ -70,23 +70,12 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and backup subprocess secret isolation: **PASS**.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
 - Actions use major version 7; no Node.js 20 deprecation warning was present in the exact-head CI log.
-- CI and dependency audit are green on `development`; PR #5 remains open and no changes were merged to `main`.
+- PR #5 was merged to `main` as `40b13241fe2ad57e5337366ede1d2aa52f6c4b81`; Dependabot PRs #1, #2 and #4 were also merged as history-only reconciliation commits because their code was already included. PR #3 had previously been closed after Pillow 13 was integrated.
+- Final `main` head: `ccb0b5e5200b21b9e54ed39b67bdde60e39687e1`. CI run `47872107211` and dependency audit run `47872107210`: PASS; Python suite 181 passed, coverage 74%, PostgreSQL 16 integration and 16 Worker tests passed.
+- `development` was fast-forwarded to the same `main` head; comparison now has no outstanding development-only changes.
 
-### Verified `main` baseline (2026-12-06)
-- Latest main baseline commit: `b7b2001873b2d17f11ca048d100a6b99d51b30aa`.
-- CI run `47686675285`: PASS. Dependency security audit run `47686675184`: PASS.
-- Earlier full report on its parent baseline commit `a72ad4e05315d805d4270a73057bd37678399fa0`, run `47686547505`: PASS.
-- Python test suite: **160 passed, 0 failed, 0 skipped**.
-- PostgreSQL 16 service was connected in the same CI job; database/integration tests ran and passed.
-- Coverage: **72%**.
-- Ruff lint: PASS.
-- Python compile: PASS.
-- Bash syntax validation (`bash -n`) across every GitHub Actions workflow run script: PASS.
-- Both Cloudflare Workers JavaScript syntax checks: PASS.
-- Cloudflare Worker tests: **16 passed, 0 failed, 0 skipped**.
-- Public repository scanner: PASS (heuristic scan).
-- Dependency security audit run `47686547614`: PASS; dependency audit and public repository scan both succeeded.
-- Earlier failed/cancelled runs are historical and superseded by these verified runs.
+### Historical baseline
+- The 2026-12-06 baseline (`b7b2001`) and its earlier CI runs are retained here as historical records only; the authoritative current result is the post-merge `main` checkpoint above.
 
 ## External provider readiness (last owner-reported state)
 - Supabase project: `created` (owner-reported); region `West EU (Ireland)`; dashboard access confirmed. GitHub connection secrets, Storage buckets and live database connection are not yet independently verified.
@@ -107,8 +96,8 @@ The Supabase project exists, but no provider access token, GitHub database Secre
 - Never send private victim evidence or identifying case data to an AI provider whose data handling is not approved.
 
 ## Remaining work
-1. Review and approve [PR #5](https://github.com/moeinmehrabanstarboy/instagram-automation/pull/5) from `development` to `main`. The manual migration workflow becomes available in Actions only after it is present on the default branch.
-2. Configure the GitHub `DATABASE_URL` Secret securely, create the private backup and public final-media buckets, and verify a current backup.
+1. Confirm the GitHub Secrets and both Supabase Storage buckets, then perform a live read-only connectivity/preflight check. No Secret values should be shared in chat or committed to the repository.
+2. Verify a current encrypted backup and review the live database schema before any migration apply; the migration workflow is available on `main` but must remain check-only until those safeguards are confirmed.
 3. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
 4. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
 5. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.

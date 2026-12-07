@@ -2,7 +2,7 @@
 
 سامانه ماژولار تولید محتوای آموزشی درباره امنیت دیجیتال و پیشگیری از کلاهبرداری اینترنتی؛ طراحی‌شده برای اجرای Serverless با GitHub Actions، Cloudflare Workers و PostgreSQL/Supabase، بدون نیاز به VPS.
 
-> وضعیت فعلی: مسیر جایگزین Supabase و کنترل‌های محدودسازی دسترسی اسرار، RLS جدول تاریخچه Migration، پالایش اطلاعات تماس/نشانی در RSS و اعتبارسنجی ایمن Backup پیش از چرخش Snapshot در شاخه `development` پیاده‌سازی و اعتبارسنجی شده‌اند؛ تست Dry Run نیز تولید پیش‌نویس فارسی/انگلیسی و پنج اسلاید آفلاین را تأیید می‌کند: ۱۸۰ تست Python با PostgreSQL 16 (بدون Skip)، پوشش ۷۴٪، شانزده تست Cloudflare Worker، Lint، Compile، اعتبارسنجی Workflowها، اسکن مخزن و ممیزی وابستگی‌ها موفق‌اند. پروژه Supabase طبق اعلام مدیر ساخته شده و در منطقه West EU (Ireland) قرار دارد؛ اما GitHub Secrets، Bucketها و اجرای Migration روی دیتابیس واقعی هنوز تأیید نشده‌اند. تغییرات در [Pull Request شماره ۵](https://github.com/moeinmehrabanstarboy/instagram-automation/pull/5) منتظر بازبینی هستند و `main` بدون تغییر مانده است. انتشار واقعی همچنان خاموش است.
+> وضعیت فعلی (۷ دسامبر ۲۰۲۶): تغییرات توسعه و سخت‌سازی Migration، حریم خصوصی، Backup و Restore در `main` ادغام شده‌اند (Commit: `ccb0b5e5200b21b9e54ed39b67bdde60e39687e1`). CI و ممیزی وابستگی‌ها روی همین Commit موفق‌اند؛ ۱۸۱ تست Python با پوشش ۷۴٪، تست‌های PostgreSQL 16 و ۱۶ تست Cloudflare Worker تأیید شده‌اند. شاخه `development` نیز بدون حذف یا بازنویسی تاریخچه به `main` همگام شده است. Supabase در منطقه West EU (Ireland) ایجاد شده، اما Secrets، Bucketها، Migration و Backup زنده هنوز مستقلاً تأیید نشده‌اند. Workerها و اتصال رسمی Meta هنوز راه‌اندازی نشده‌اند و انتشار واقعی با `PUBLISH_ENABLED=false` و `DRY_RUN=true` خاموش است؛ هیچ پست واقعی منتشر نشده است.
 
 ## اصول محصول
 
