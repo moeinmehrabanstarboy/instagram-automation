@@ -144,7 +144,7 @@ def test_cloudflare_deploy_syncs_runtime_secrets_via_stdin():
         ("MANUAL_TRIGGER_TOKEN", "MANUAL_TRIGGER_TOKEN"),
     ):
         assert f"secrets.{secret_name}" in str(daily["env"][name])
-        assert f"wrangler secret put \"$name\"" in daily_script
+        assert "wrangler secret put \"$name\"" in daily_script
     assert daily["env"]["GITHUB_REPOSITORY"] == "${{ github.repository }}"
     assert "printf '%s' \"${!name}\" | wrangler secret put" in daily_script
     assert "NOTIFICATION_WEBHOOK_URL" in daily["env"]
@@ -155,7 +155,7 @@ def test_cloudflare_deploy_syncs_runtime_secrets_via_stdin():
         "INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN",
     ):
         assert f"secrets.{name}" in str(dashboard["env"][name])
-        assert f"wrangler secret put \"$name\"" in dashboard_script
+        assert "wrangler secret put \"$name\"" in dashboard_script
     assert "META_GRAPH_API_VERSION" in dashboard["env"]
     assert "SUPABASE_MEDIA_BUCKET" in dashboard["env"]
     assert "printf '%s' \"${!name}\" | wrangler secret put" in dashboard_script
