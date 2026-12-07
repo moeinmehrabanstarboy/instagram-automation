@@ -43,3 +43,9 @@ Before downloading/decrypting the archive into the target, the tool checks every
 - The workflow maintains one current `latest.json` pointer and normally retains only the current encrypted snapshot pair. Cleanup can leave an older orphan pair if the Storage delete request fails; inspect bucket usage periodically. This is not point-in-time retention. For stronger recovery objectives, add a tested retention policy and periodic restore drills before relying on this for production.
 - Backups are encrypted before upload, but the Supabase service-role key and database URL remain highly sensitive secrets.
 - Do not upload decrypted dumps, private evidence, victim reports, or personal data into GitHub Actions artifacts.
+
+
+## Restore safety
+
+- Restore مقصد را در صورت وجود حتی یک جدول کاربردی قبلی رد می‌کند؛ صرف خالی‌بودن ردیف‌ها کافی نیست.
+- اجرای `pg_restore` با `--single-transaction` انجام می‌شود تا خطا باعث باقی‌ماندن Restore نیمه‌کاره نشود.

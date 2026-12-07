@@ -70,7 +70,7 @@ def test_restore_blocks_same_source_database(monkeypatch):
         backup_tool.run("restore")
 
 
-def test_restore_empty_target_guard_checks_application_tables_without_exposing_credentials(monkeypatch):
+def test_restore_empty_target_guard_rejects_existing_application_tables_without_exposing_credentials(monkeypatch):
     captured = {}
 
     class Result:
@@ -91,18 +91,19 @@ def test_restore_empty_target_guard_checks_application_tables_without_exposing_c
     assert captured["args"][0] == "psql"
     assert "to_regclass" in captured["args"][-1]
     assert "content_items" in captured["args"][-1]
+    assert "contains_rows" not in captured["args"][-1]
     assert captured["kwargs"]["env"]["PGPASSWORD"] == "sensitive-password"
     assert "sensitive-password" not in " ".join(captured["args"])
     assert captured["kwargs"]["stdout"] is backup_tool.subprocess.DEVNULL
     assert captured["kwargs"]["stderr"] is backup_tool.subprocess.DEVNULL
 
 
-def test_restore_empty_target_guard_rejects_non_empty_or_unverifiable_database(monkeypatch):
+def test_restore_empty_target_guard_rejects_existing_or_unverifiable_schema(monkeypatch):
     class Result:
         returncode = 1
 
     monkeypatch.setattr(backup_tool.subprocess, "run", lambda *_args, **_kwargs: Result())
-    with pytest.raises(backup_tool.BackupError, match="not empty"):
+    with pytest.raises(backup_tool.BackupError, match="application tables"):
         backup_tool._assert_empty_target({"PGDATABASE": "restore_target"})
 
 
@@ -176,3 +177,41 @@ def test_latest_backup_manifest_rejects_path_traversal_and_bad_timestamp(monkeyp
         backup_tool._latest_backup_manifest(
             "https://project.supabase.co", "private-backups", "service-key"
         )
+
+    
+def test_restore_uses_single_transaction_after_empty_target_check(tmp_path, monkeypatch):
+    captured = {}
+
+    class Result:
+        returncode = 0
+
+    monkeypatch.setattr(backup_tool, "_supabase_settings", lambda: ("https://project.supabase.co", "private", "key"))
+    monkeypatch.setattr(backup_tool, "_assert_private_bucket", lambda *_args: None)
+    monkeypatch.setattr(backup_tool, "_latest_backup_manifest", lambda *_args: {
+        "encrypted_object": "snapshots/backup-20261205T081700Z-123456789-1.dump.gpg",
+        "checksum_object": "snapshots/backup-20261205T081700Z-123456789-1.dump.gpg.sha256",
+        "created_at": "2026-12-05T08:17:00+00:00",
+    })
+    monkeypatch.setattr(backup_tool, "_download_object", lambda *_args: b"encrypted")
+    monkeypatch.setattr(backup_tool, "_request_supabase", lambda *_args, **_kwargs: b"checksum")
+    monkeypatch.setattr(backup_tool, "_decrypt_and_verify", lambda *_args: tmp_path / "verified.dump")
+    monkeypatch.setattr(backup_tool, "_assert_empty_target", lambda _env: captured.setdefault("empty_checked", True))
+
+    def fake_run(args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return Result()
+
+    monkeypatch.setattr(backup_tool.subprocess, "run", fake_run)
+    monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-key")
+    monkeypatch.setenv("BACKUP_ENCRYPTION_PASSPHRASE", "x" * 40)
+    monkeypatch.setenv("RESTORE_CONFIRM", "I_HAVE_VERIFIED_THE_EMPTY_TARGET")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://source:secret@source.example/db?sslmode=require")
+    monkeypatch.setenv("RESTORE_DATABASE_URL", "postgresql://target:secret@target.example/restore?sslmode=require")
+
+    assert backup_tool.run("restore") == 0
+    assert captured["empty_checked"] is True
+    assert captured["args"][0] == "pg_restore"
+    assert "--single-transaction" in captured["args"]
+    assert "--exit-on-error" in captured["args"]
