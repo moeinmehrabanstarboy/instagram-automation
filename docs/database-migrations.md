@@ -33,7 +33,7 @@ truth-trail migrate --check
 
 1. در Settings → Secrets and variables → Actions، این Secrets را ثبت کن: `DATABASE_URL` برای اتصال PostgreSQL با TLS (`sslmode=require` یا سخت‌گیرانه‌تر)، `SUPABASE_URL`، `SUPABASE_SERVICE_ROLE_KEY` و `BACKUP_ENCRYPTION_PASSPHRASE` (حداقل ۳۲ نویسه تصادفی). Bucket خصوصی را با نام `truth-trail-private-backups` بساز یا متغیر `SUPABASE_BACKUP_BUCKET` را تنظیم کن.
 2. مطمئن شو Backup فعلی دیتابیس موجود است. در حالت Apply، خود Workflow ابزارهای `pg_restore` و GnuPG را نصب می‌کند و پیش از Migration، آخرین Snapshot را از Bucket خصوصی دریافت، checksum را بررسی، رمزگشایی و ساختار PostgreSQL آن را اعتبارسنجی می‌کند.
-3. Workflow دستی فقط وقتی در رابط Actions قابل اجراست که فایل آن روی شاخه پیش‌فرض مخزن (`main`) موجود باشد. ابتدا Pull Request شاخه `development` را بازبینی و پس از تأیید مدیر ادغام کن؛ سپس در Actions، Workflow با نام **Apply versioned PostgreSQL migrations** را از شاخه بررسی‌شده اجرا کن.
+3. Workflow دستی فقط وقتی در رابط Actions قابل اجراست که فایل آن روی شاخه پیش‌فرض مخزن (`main`) موجود باشد. ابتدا Pull Request شاخه `development` را بازبینی و پس از تأیید مدیر ادغام کن؛ سپس در Actions، Workflow با نام **Apply versioned PostgreSQL migrations** را از شاخه `main` اجرا کن.
 4. اجرای پیش‌فرض فقط Migration status را می‌خواند. برای اعمال واقعی باید هم `confirm_apply=true` و هم `backup_verified=true` را تنظیم کنی. کل Job (حتی بررسی فقط‌خواندنی) فقط روی `main` اجرا می‌شود و کد را صریحاً از `main` Checkout می‌کند تا Secret دیتابیس به شاخه دیگری داده نشود. Backup را خودش درست پیش از اعمال اعتبارسنجی می‌کند؛ اگر بررسی Backup شکست بخورد، Migration اجرا نمی‌شود.
 5. خروجی اجرا را بررسی کن. مقدار Secret، پسورد و URL اتصال در Log چاپ نمی‌شوند.
 
