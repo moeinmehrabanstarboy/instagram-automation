@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
       backup_verified:
-        description: "Confirm that a current database backup exists and its verification workflow passed."
+        description: "Acknowledge that the current encrypted backup must pass the live verification step before applying."
         required: true
         type: boolean
         default: false
@@ -64,7 +64,8 @@ jobs:
               port = value.port
           except ValueError:
               raise SystemExit("DATABASE_URL has an invalid port")
-          sslmode = query.get("sslmode", [""])[0]
+          sslmodes = query.get("sslmode", [])
+          sslmode = sslmodes[0] if len(sslmodes) == 1 else ""
           if (
               value.scheme not in {"postgres", "postgresql"}
               or not value.hostname
