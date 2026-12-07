@@ -120,8 +120,8 @@ class PostgresStore:
         query = f"""WITH candidate AS (
                        SELECT id FROM automation_runs
                        WHERE {eligible}
-                       ORDER BY updated_at DESC
-                       FOR UPDATE SKIP LOCKED LIMIT 1
+                       ORDER BY updated_at DESC LIMIT 1
+                       FOR UPDATE SKIP LOCKED
                     )
                     UPDATE automation_runs AS run
                     SET status='running', resume_count=run.resume_count+1,
