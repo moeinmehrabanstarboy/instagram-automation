@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from instagram_automation.database import DatabaseError, PostgresStore
+from instagram_automation.migrations import MigrationError
 from instagram_automation.models import ContentPackage
 
 DATABASE_URL = os.getenv("TEST_DATABASE_URL")
@@ -15,7 +16,27 @@ def test_postgres_schema_checkpoints_and_content_persistence():
     store = PostgresStore(DATABASE_URL or "")
     migration = Path(__file__).resolve().parents[1] / "migrations" / "001_initial_schema.sql"
     store.migrate(migration)
-    store.migrate(migration)  # Migration must be repeatable.
+    store.migrate(migration)  # Re-running an applied migration must be a no-op.
+    with store.connection() as conn:
+        recorded = conn.execute(
+            "SELECT version,name,checksum FROM schema_migrations"
+        ).fetchall()
+    assert len(recorded) == 1
+    assert recorded[0]["version"] == "001"
+    assert recorded[0]["name"] == "001_initial_schema.sql"
+    assert len(recorded[0]["checksum"]) == 64
+
+    changed_migration = migration.with_name("001_initial_schema.sql")
+    changed_copy = migration.read_text(encoding="utf-8") + "\n-- changed after application\n"
+    changed_migration = migration.parent.parent / "temporary-migration-copy" / changed_migration.name
+    changed_migration.parent.mkdir()
+    changed_migration.write_text(changed_copy, encoding="utf-8")
+    try:
+        with pytest.raises(MigrationError, match="differs from the checked-in file"):
+            store.migrate(changed_migration)
+    finally:
+        changed_migration.unlink()
+        changed_migration.parent.rmdir()
 
     run_id = str(uuid.uuid4())
     store.begin_run(run_id)
