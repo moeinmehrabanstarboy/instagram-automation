@@ -137,12 +137,15 @@ def test_cloudflare_deploy_syncs_runtime_secrets_via_stdin():
     daily_script = daily["run"]
     dashboard_script = dashboard["run"]
 
-    for name in (
-        "GITHUB_APP_ID", "GITHUB_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY",
-        "GITHUB_REPOSITORY", "MANUAL_TRIGGER_TOKEN",
+    for name, secret_name in (
+        ("GITHUB_APP_ID", "TRUTH_TRAIL_GITHUB_APP_ID"),
+        ("GITHUB_INSTALLATION_ID", "TRUTH_TRAIL_GITHUB_INSTALLATION_ID"),
+        ("GITHUB_APP_PRIVATE_KEY", "TRUTH_TRAIL_GITHUB_APP_PRIVATE_KEY"),
+        ("MANUAL_TRIGGER_TOKEN", "MANUAL_TRIGGER_TOKEN"),
     ):
-        assert f"secrets.{name}" in str(daily["env"][name])
+        assert f"secrets.{secret_name}" in str(daily["env"][name])
         assert f"wrangler secret put \"$name\"" in daily_script
+    assert daily["env"]["GITHUB_REPOSITORY"] == "${{ github.repository }}"
     assert "printf '%s' \"${!name}\" | wrangler secret put" in daily_script
     assert "NOTIFICATION_WEBHOOK_URL" in daily["env"]
     assert "echo \"$GITHUB_APP_PRIVATE_KEY\"" not in daily_script
