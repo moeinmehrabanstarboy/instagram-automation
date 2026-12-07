@@ -87,7 +87,7 @@
 - `META_GRAPH_API_VERSION` (فقط همراه دو Secret اتصال Meta)
 - `SUPABASE_MEDIA_BUCKET` (در صورت حذف، مقدار پیش‌فرض `truth-trail-media` استفاده می‌شود)
 
-برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. Workflow پیش از Deploy وجود و قالب Secrets لازم برای مقصد انتخابی را بررسی می‌کند؛ پس از Deploy آن‌ها را با `wrangler secret put` به Worker مربوط منتقل می‌کند و مقدار محرمانه را در خروجی چاپ نمی‌کند. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد.
+برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. Workflow پیش از Deploy وجود و قالب Secrets لازم برای مقصد انتخابی را بررسی می‌کند؛ پس از Deploy آن‌ها را با `wrangler secret put` به Worker مربوط منتقل می‌کند و مقدار محرمانه را در خروجی چاپ نمی‌کند. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد. پس از Deploy، URL هر Worker را از Cloudflare Dashboard بردار و مسیر `/healthz` را با درخواست GET بررسی کن؛ پاسخ `200` و `{"status":"ok"}` فقط زنده‌بودن Runtime را تأیید می‌کند، نه اتصال GitHub App، Supabase یا Meta. مسیر `/dispatch` همچنان فقط با توکن دستی معتبر و درخواست POST بدون Body کار می‌کند.
 
 ## ۵. اتصال مجاز اینستاگرام
 

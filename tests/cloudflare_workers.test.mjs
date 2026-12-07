@@ -10,6 +10,26 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
+test('daily dispatcher health endpoint confirms runtime without exposing configuration', async () => {
+  const response = await dispatchWorker.fetch(
+    new Request('https://worker.example/healthz'),
+    {},
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store, private');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
+  assert.deepEqual(await response.json(), { status: 'ok' });
+});
+
+test('daily dispatcher health endpoint is read-only and rejects other methods', async () => {
+  const response = await dispatchWorker.fetch(
+    new Request('https://worker.example/healthz', { method: 'POST' }),
+    { MANUAL_TRIGGER_TOKEN: 'm'.repeat(48) },
+  );
+  assert.equal(response.status, 404);
+});
+
 test('daily dispatcher rejects unauthenticated manual requests', async () => {
   const response = await dispatchWorker.fetch(
     new Request('https://worker.example/dispatch', { method: 'POST' }),
