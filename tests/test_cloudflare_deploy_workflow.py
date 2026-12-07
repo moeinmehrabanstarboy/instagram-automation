@@ -14,12 +14,12 @@ def _dashboard_validation():
 
 def test_dashboard_validation_declares_every_optional_meta_variable():
     step = _dashboard_validation()
-    for name in (
-        "INSTAGRAM_USER_ID",
-        "INSTAGRAM_ACCESS_TOKEN",
-        "META_GRAPH_API_VERSION",
+    for name, source in (
+        ("INSTAGRAM_USER_ID", "secrets"),
+        ("INSTAGRAM_ACCESS_TOKEN", "secrets"),
+        ("META_GRAPH_API_VERSION", "vars"),
     ):
-        assert f"{name}: ${{ secrets.{name} }}" in step if name != "META_GRAPH_API_VERSION" else f"{name}: ${{ vars.{name} }}" in step
+        assert f"{name}: ${{ {source}.{name} }}" in step
 
 
 def test_dashboard_validation_allows_meta_to_remain_unconfigured():
