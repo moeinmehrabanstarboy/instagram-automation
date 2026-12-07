@@ -73,7 +73,7 @@ python scripts/validate_public_repo.py
 2. از بخش Storage یک Bucket عمومی با نام `truth-trail-media` بساز. این Bucket فقط برای تصاویر نهایی عمومی است؛ فایل‌های مدرک، شکایت یا داده‌های قربانی را هرگز در آن قرار نده.
 3. در GitHub Secret با نام `DATABASE_URL`، رشته اتصال PostgreSQL با SSL قرار بده. برای GitHub Actions از اتصال Pooler مناسب محیط CI استفاده کن.
 4. مقادیر `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY` را فقط در GitHub Secrets قرار بده. Service Role Key هرگز نباید در کد مرورگر یا فایل عمومی باشد.
-5. برای بررسی بدون تغییر دیتابیس اجرا کن: `truth-trail migrate --check`. برای اعمال کنترل‌شده، Workflow دستی **Apply versioned PostgreSQL migrations** را در GitHub Actions اجرا کن؛ پیش‌فرض آن فقط بررسی است؛ اعمال واقعی فقط از `main` و با تأیید `confirm_apply=true` و `backup_verified=true` انجام می‌شود. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
+5. فرمان `truth-trail migrate` به‌صورت پیش‌فرض فقط وضعیت Migrationها را می‌خواند (`--check`). برای اعمال واقعی از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ Workflow فقط روی `main` اجرا می‌شود، Backup را واقعاً اعتبارسنجی می‌کند و برای اعمال به `confirm_apply=true` و `backup_verified=true` نیاز دارد. گزینه `--apply` در CLI خارج از همین محیط GitHub Actions رد می‌شود. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
 
 RLS برای جداول اپلیکیشن فعال است و در این نسخه هیچ Policy عمومی برای anon/authenticated تعریف نشده است. دسترسی Backend از محیط امن سرور/CI انجام می‌شود. داشبورد عمومی نباید Service Role Key را به مرورگر ارسال کند.
 
@@ -81,7 +81,8 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 
 تغییر Schema فقط با فایل‌های جدید `migrations/NNN_description.sql` انجام می‌شود. Runner برای هر نسخه SHA-256 ثبت می‌کند، با قفل تراکنشی PostgreSQL از اجرای هم‌زمان جلوگیری می‌کند و فایل Migration اعمال‌شده را در صورت تغییر رد می‌کند.
 
-- بررسی فقط‌خواندنی: `truth-trail migrate --check`
+- بررسی فقط‌خواندنی (پیش‌فرض فرمان هم همین است): `truth-trail migrate --check`
+- `truth-trail migrate --apply` خارج از Workflow تأییدشده GitHub Actions روی `main` اجرا نمی‌شود.
 - اجرای کنترل‌شده: GitHub Actions → **Apply versioned PostgreSQL migrations**؛ هر دو گزینه `confirm_apply` و `backup_verified` به‌صورت پیش‌فرض خاموش‌اند؛ Workflow فقط روی `main` اجرا می‌شود و قبل از اعمال، Backup را واقعاً اعتبارسنجی می‌کند.
 - برای ظاهرشدن Workflow دستی، ابتدا باید Pull Request شاخه توسعه بازبینی و پس از تأیید روی شاخه پیش‌فرض ادغام شده باشد.
 
