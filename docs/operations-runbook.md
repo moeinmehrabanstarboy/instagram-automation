@@ -22,7 +22,7 @@
 - هیچ سند پرونده، RSS خام، پیش‌نویس مسدودشده یا اطلاعات قربانی در Bucket عمومی قرار نده.
 - کلید `service_role` فقط در GitHub Secrets و محیط Worker مجاز نگهداری شود؛ در مرورگر، مخزن، Issue یا لاگ قرار نگیرد.
 - اتصال PostgreSQL باید TLS داشته باشد (`sslmode=require` یا سخت‌گیرانه‌تر).
-- وضعیت Migrationها را بدون تغییر دیتابیس با `truth-trail migrate --check` بررسی کن. برای مسیر کنترل‌شده اجرای واقعی، فقط از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ پیش‌فرض آن check-only است و اعمال واقعی به تأیید صریح `confirm_apply=true` نیاز دارد.
+- وضعیت Migrationها را بدون تغییر دیتابیس با `truth-trail migrate --check` بررسی کن. برای مسیر کنترل‌شده اجرای واقعی، فقط از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ پیش‌فرض آن check-only است و اعمال واقعی فقط از شاخه `main` و با تأیید صریح `confirm_apply=true` و `backup_verified=true` (وجود Backup معتبر و تأییدشده) انجام می‌شود.
 - قرارداد نسخه‌بندی، checksum، قفل تراکنشی و دستورالعمل Backup پیش از Migration در [`database-migrations.md`](database-migrations.md) توضیح داده شده است.
 - برای دسترسی مستقیم از مرورگر، هیچ Policy عمومی برای جدول‌ها اضافه نکن. داشبورد از سمت Worker و با کلید سروری فقط داده‌های تجمیعی را می‌خواند.
 
