@@ -111,7 +111,9 @@ jobs:
 
       - name: Apply pending migrations
         if: ${{ inputs.confirm_apply && inputs.backup_verified }}
-        run: truth-trail migrate
+        env:
+          MIGRATION_APPLY_APPROVED: "true"
+        run: truth-trail migrate --apply
 
       - name: Confirm check-only run
         if: ${{ !inputs.confirm_apply }}
