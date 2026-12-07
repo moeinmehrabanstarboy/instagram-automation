@@ -15,8 +15,18 @@ pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="TEST_DATABASE_URL is n
 def test_postgres_schema_checkpoints_and_content_persistence():
     store = PostgresStore(DATABASE_URL or "")
     migration = Path(__file__).resolve().parents[1] / "migrations" / "001_initial_schema.sql"
+    initial_status = store.migration_status(migration)
+    assert initial_status == {
+        "applied": 0,
+        "pending": [{"version": "001", "name": "001_initial_schema.sql"}],
+        "up_to_date": False,
+    }
+    with store.connection() as conn:
+        assert conn.execute("SELECT to_regclass('public.schema_migrations') AS table_name").fetchone()["table_name"] is None
+
     store.migrate(migration)
     store.migrate(migration)  # Re-running an applied migration must be a no-op.
+    assert store.migration_status(migration) == {"applied": 1, "pending": [], "up_to_date": True}
     with store.connection() as conn:
         recorded = conn.execute(
             "SELECT version,name,checksum FROM schema_migrations"
