@@ -82,7 +82,7 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 تغییر Schema فقط با فایل‌های جدید `migrations/NNN_description.sql` انجام می‌شود. Runner برای هر نسخه SHA-256 ثبت می‌کند، با قفل تراکنشی PostgreSQL از اجرای هم‌زمان جلوگیری می‌کند و فایل Migration اعمال‌شده را در صورت تغییر رد می‌کند.
 
 - بررسی فقط‌خواندنی: `truth-trail migrate --check`
-- اجرای کنترل‌شده: GitHub Actions → **Apply versioned PostgreSQL migrations**؛ هر دو گزینه `confirm_apply` و `backup_verified` به‌صورت پیش‌فرض خاموش‌اند و اجرای واقعی فقط از `main` پذیرفته می‌شود.
+- اجرای کنترل‌شده: GitHub Actions → **Apply versioned PostgreSQL migrations**؛ هر دو گزینه `confirm_apply` و `backup_verified` به‌صورت پیش‌فرض خاموش‌اند؛ Workflow فقط روی `main` اجرا می‌شود و قبل از اعمال، Backup را واقعاً اعتبارسنجی می‌کند.
 - برای ظاهرشدن Workflow دستی، ابتدا باید Pull Request شاخه توسعه بازبینی و پس از تأیید روی شاخه پیش‌فرض ادغام شده باشد.
 
 جزئیات: [راهنمای Migration دیتابیس](docs/database-migrations.md).
