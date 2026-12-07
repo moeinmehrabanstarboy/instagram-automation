@@ -8,8 +8,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from instagram_automation.migrations import apply_migrations
+from instagram_automation.migrations import migration_status as get_migration_status
 from instagram_automation.models import ContentPackage, SourceItem
-from instagram_automation.migrations import apply_migrations, migration_status as get_migration_status
 
 
 class DatabaseError(RuntimeError):
