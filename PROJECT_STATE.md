@@ -24,7 +24,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - GitHub Actions run CI, content pipeline, recovery, read-only preflight, Cloudflare deployment, encrypted backup, backup verification and dependency security audit.
 - Publishing remains disabled by default; no real Instagram post has been sent.
 
-## Repository changes completed on 2026-12-06
+## Repository changes completed on 2026-12-06 and 2026-12-07
 - Recovered ZIP checked against SHA-256 `4dc1b99b813d2af94c60fb11961a9810b3a490a6b914754648e2e902b9f93288`.
 - 77 application files extracted and imported successfully through GitHub Actions.
 - GitHub App permission limitation for writing `.github/workflows` was handled by importing application files first and creating workflows separately.
@@ -49,6 +49,16 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Cloudflare Worker tests: 16 passed.
 - Python compile, JavaScript syntax and heuristic public repository scanner: passed.
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
+
+### Latest `development` verification (2026-12-07)
+- Feature commit tested: `b0241e4067f36d32a9f273ec5fe235d8ec328d00`.
+- CI run `47730662124`: **PASS**; Python suite **166 passed, 0 failed, 0 skipped**; coverage **73%**.
+- Ruff lint: PASS; Python compile: PASS.
+- PostgreSQL 16 integration: PASS, including ordered migration-directory execution, read-only status check, no-op rerun, migration history persistence and checksum-drift rejection.
+- Both Cloudflare Worker syntax checks: PASS; Worker tests **16 passed, 0 failed**.
+- Workflow Bash syntax validation and public repository heuristic secret scan: PASS.
+- Dependency security audit run `47730662047`: **PASS**; `pip-audit` and repository scan passed.
+- CI and dependency audit are validated on `development`; the changes are not merged to `main`.
 
 ### Verified `main` baseline (2026-12-06)
 - Latest main baseline commit: `b7b2001873b2d17f11ca048d100a6b99d51b30aa`.
@@ -85,9 +95,10 @@ The Supabase project exists, but no provider access token, GitHub database Secre
 - Never send private victim evidence or identifying case data to an AI provider whose data handling is not approved.
 
 ## Remaining work
-1. Obtain a green CI run on the latest `development` commit and review any failed job before proceeding.
-2. Review migration adoption behavior for an already-initialized database and verify the migration workflow against a fresh PostgreSQL 16 test database (CI covers the test database; live Supabase remains separate).
-3. Configure GitHub `DATABASE_URL` Secret securely, create the private backup and public final-media buckets, verify a backup, then run the migration workflow in check-only mode before any confirmed apply.
+1. Review and approve the `development` → `main` Pull Request. The manual migration workflow becomes available in Actions only after it is present on the default branch.
+2. Configure the GitHub `DATABASE_URL` Secret securely, create the private backup and public final-media buckets, and verify a current backup.
+3. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
+4. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
 4. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
 5. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
 6. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
