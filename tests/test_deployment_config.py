@@ -65,8 +65,12 @@ def test_publishing_workflows_scope_secrets_to_required_steps():
         "cloudflare-deploy.yml": {
             "provider_steps": {
                 "Validate Cloudflare credentials",
+                "Validate daily dispatcher runtime secrets",
+                "Validate admin dashboard runtime secrets",
                 "Deploy daily dispatch worker",
                 "Deploy private admin dashboard",
+                "Configure daily dispatcher runtime secrets",
+                "Configure admin dashboard runtime secrets",
                 "Send a privacy-safe failure notification",
             },
         },
@@ -120,6 +124,39 @@ def test_github_workflows_use_node24_compatible_action_majors():
         assert "actions/setup-node@v4" not in content, path.name
 
 
+
+
+def test_cloudflare_deploy_syncs_runtime_secrets_via_stdin():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/cloudflare-deploy.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    steps = workflow["jobs"]["deploy"]["steps"]
+    daily = next(step for step in steps if step.get("name") == "Configure daily dispatcher runtime secrets")
+    dashboard = next(step for step in steps if step.get("name") == "Configure admin dashboard runtime secrets")
+    daily_script = daily["run"]
+    dashboard_script = dashboard["run"]
+
+    for name in (
+        "GITHUB_APP_ID", "GITHUB_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY",
+        "GITHUB_REPOSITORY", "MANUAL_TRIGGER_TOKEN",
+    ):
+        assert f"secrets.{name}" in str(daily["env"][name])
+        assert f"wrangler secret put \"$name\"" in daily_script
+    assert "printf '%s' \"${!name}\" | wrangler secret put" in daily_script
+    assert "NOTIFICATION_WEBHOOK_URL" in daily["env"]
+    assert "echo \"$GITHUB_APP_PRIVATE_KEY\"" not in daily_script
+
+    for name in (
+        "ADMIN_DASHBOARD_TOKEN", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
+        "INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN",
+    ):
+        assert f"secrets.{name}" in str(dashboard["env"][name])
+        assert f"wrangler secret put \"$name\"" in dashboard_script
+    assert "META_GRAPH_API_VERSION" in dashboard["env"]
+    assert "SUPABASE_MEDIA_BUCKET" in dashboard["env"]
+    assert "printf '%s' \"${!name}\" | wrangler secret put" in dashboard_script
+    assert "echo \"$SUPABASE_SERVICE_ROLE_KEY\"" not in dashboard_script
 
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
     for path in [
