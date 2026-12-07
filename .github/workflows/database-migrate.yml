@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Checkout main
@@ -47,6 +46,8 @@ jobs:
           pip install .
 
       - name: Validate secure PostgreSQL configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         shell: bash
         run: |
           set -euo pipefail
@@ -81,6 +82,8 @@ jobs:
           PY
 
       - name: Read migration status (no database writes)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: truth-trail migrate --check
 
       - name: Require backup verification acknowledgement
@@ -112,6 +115,7 @@ jobs:
       - name: Apply pending migrations
         if: ${{ inputs.confirm_apply && inputs.backup_verified }}
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           MIGRATION_APPLY_APPROVED: "true"
         run: truth-trail migrate --apply
 
