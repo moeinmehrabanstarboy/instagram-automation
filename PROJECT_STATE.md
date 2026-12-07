@@ -36,12 +36,13 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Fixed the Cloudflare dispatcher to request `main` and updated its test.
 - Upgraded Pillow from `12.3.0` to `13.0.0` because GitHub's audit reported vulnerabilities in the former version.
 - Latest observed security audit after Pillow fix: PASS (dependency audit and public repository secret scan).
-- Fixed Ruff lint findings in the source/test files. Fresh full CI result remains the final gate.
+- Fixed Ruff lint findings in the source/test files. The exact-head Pull Request CI and dependency audit completed successfully after the fixes.
 - Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase secrets and private bucket are configured.
 - Added `src/instagram_automation/migrations.py`: ordered version discovery, SHA-256 integrity checks, transaction-scoped PostgreSQL advisory lock, transactional execution and append-only migration history.
 - Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; `truth-trail migrate` now defaults to status-only. Explicit `--apply` is rejected unless GitHub Actions is running on `main` with the workflow approval environment set. Migration re-runs are no-ops and changed/missing applied files stop safely. SHA-256 checksums normalize CRLF/LF for Windows/Linux parity.
 - Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and the entire job is main-only with an explicit main checkout. Actual application requires `confirm_apply=true` and `backup_verified=true`; it validates `DATABASE_URL` TLS, verifies the latest encrypted private backup immediately before applying migrations, scopes Supabase secrets to the backup-verification step, and uses read-only repository permissions.
 - Added migration ordering/filename/line-ending/history tests, PostgreSQL integration assertions for read-only behavior, atomic rollback, idempotency and checksum drift, CLI apply-guard tests, workflow policy tests and `docs/database-migrations.md`.
+- Fixed two literal `\\n` sequences that had broken row breaks in the README Secrets/Variables tables.
 
 ## Test status
 ### Previously completed local archive checks
@@ -50,16 +51,16 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Python compile, JavaScript syntax and heuristic public repository scanner: passed.
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
-### Latest `development` verification (2026-12-07)
-- Latest verified development head at this checkpoint: `678f1cdc3ba55da75c22d6be29617ca4de2cf0eb`.
-- CI run `47732179691`: **PASS**; Python suite **173 passed, 0 failed, 0 skipped**; coverage **74%**.
+### Latest verified code checkpoint (2026-12-07)
+- Verified development code commit: `a435b6d1c1b0c205e5ec1effc59b49156dd184fc`.
+- Pull Request CI run `47732325786`: **PASS**; Python suite **173 passed, 0 failed, 0 skipped**; coverage **74%**.
 - Ruff lint: PASS; Python compile: PASS.
 - PostgreSQL 16 integration: PASS, including migration-directory ordering, no-write status inspection, transactional rollback on a failing migration, idempotent rerun, history persistence and checksum-drift rejection.
 - CLI guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
 - CRLF/LF checksum portability tests: PASS.
 - Both Cloudflare Worker syntax checks: PASS; Worker tests **16 passed, 0 failed, 0 skipped**.
 - Workflow YAML/Bash validation and public repository heuristic secret scan: PASS.
-- Dependency security audit run `47732179791`: **PASS**; `pip-audit` and repository scan passed.
+- Dependency security audit run `47732325789`: **PASS**; `pip-audit` and repository scan passed.
 - CI and security audit are green on `development`; changes are in PR #5 and are not merged to `main`.
 
 ### Verified `main` baseline (2026-12-06)
