@@ -226,6 +226,13 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     guard_step = next(step for step in steps if step["name"] == "Require main branch and verified backup acknowledgement")
     assert "refs/heads/main" in guard_step["run"]
     assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
+    verify_step = next(step for step in steps if step["name"] == "Verify the current encrypted backup before applying")
+    assert "inputs.confirm_apply" in verify_step["if"]
+    assert "inputs.backup_verified" in verify_step["if"]
+    assert verify_step["run"] == "python scripts/backup_tool.py verify"
+    assert "SUPABASE_SERVICE_ROLE_KEY" in verify_step["env"]
+    assert "BACKUP_ENCRYPTION_PASSPHRASE" in verify_step["env"]
+    install_step = next(step for step in steps if step["name"] == "Install PostgreSQL backup verification tools")
+    assert steps.index(install_step) < steps.index(verify_step) < steps.index(apply_step)
     workflow_text = workflow_path.read_text(encoding="utf-8")
     assert "sslmode" in workflow_text
-    assert "SUPABASE_SERVICE_ROLE_KEY" not in workflow_text
