@@ -5,9 +5,10 @@
 ## ۱. مخزن GitHub و شاخه فعال
 
 1. مخزن عمومی `moeinmehrabanstarboy/instagram-automation` از قبل ایجاد شده و کد نسخه اول روی آن قرار دارد.
-2. شاخه `main` را به‌عنوان شاخه پیش‌فرض مخزن انتخاب کن؛ زمان‌بندی‌های GitHub Actions و Dispatch زمان‌بند Cloudflare روی همین شاخه اجرا می‌شوند.
-3. فایل‌های Workflow و کد برنامه در `main` نگهداری می‌شوند؛ شاخه‌های دیگر را بدون درخواست مشخص حذف یا بازنویسی نکن.
-4. در تنظیمات Actions، اجرای Workflowها را فعال نگه دار. CI برای Pull Request دسترسی نوشتن یا Secrets عملیاتی ندارد.
+2. شاخه `main` شاخه پیش‌فرض انتشار و زمان‌بندی است؛ آن را تا تأیید نهایی تغییر نده.
+3. توسعه جاری در شاخه `development` انجام می‌شود و پس از بازبینی از طریق Pull Request به `main` می‌رسد. شاخه‌های دیگر را بدون درخواست مشخص حذف یا بازنویسی نکن.
+4. زمان‌بندی‌های روزانه و Dispatchهای عملیاتی همچنان از `main` پیش‌فرض اجرا می‌شوند. CI روی Push به `main` و `development` و Pull Request اجرا می‌شود.
+5. در تنظیمات Actions، اجرای Workflowها را فعال نگه دار. CI برای Pull Request دسترسی نوشتن یا Secrets عملیاتی ندارد.
 
 ## ۲. ساخت Supabase
 
@@ -21,7 +22,8 @@
 - هیچ سند پرونده، RSS خام، پیش‌نویس مسدودشده یا اطلاعات قربانی در Bucket عمومی قرار نده.
 - کلید `service_role` فقط در GitHub Secrets و محیط Worker مجاز نگهداری شود؛ در مرورگر، مخزن، Issue یا لاگ قرار نگیرد.
 - اتصال PostgreSQL باید TLS داشته باشد (`sslmode=require` یا سخت‌گیرانه‌تر).
-- Migration را از Runner امن یا محیط محلی مورد اعتماد اجرا کن: `truth-trail migrate`.
+- وضعیت Migrationها را بدون تغییر دیتابیس با `truth-trail migrate --check` بررسی کن. برای مسیر کنترل‌شده اجرای واقعی، فقط از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ پیش‌فرض آن check-only است و اعمال واقعی به تأیید صریح `confirm_apply=true` نیاز دارد.
+- قرارداد نسخه‌بندی، checksum، قفل تراکنشی و دستورالعمل Backup پیش از Migration در [`database-migrations.md`](database-migrations.md) توضیح داده شده است.
 - برای دسترسی مستقیم از مرورگر، هیچ Policy عمومی برای جدول‌ها اضافه نکن. داشبورد از سمت Worker و با کلید سروری فقط داده‌های تجمیعی را می‌خواند.
 
 ## ۳. تنظیم GitHub Secrets و Variables
@@ -93,7 +95,7 @@ Worker داشبورد مدیریتی باید Secrets زیر را داشته ب�
 ## ۶. ترتیب راه‌اندازی و روشن‌کردن انتشار
 
 1. تمام Secrets/Variables لازم را ثبت کن.
-2. Migration را روی Supabase اجرا کن.
+2. ابتدا وضعیت Migration را در Workflow دستی بررسی کن؛ پس از تأیید Backup و نسخه فایل‌ها، اجرای واقعی را با `confirm_apply=true` جداگانه تأیید کن.
 3. در GitHub Actions، Workflowهای CI و Security Audit را اجرا کن.
 4. Workerها را Deploy کن.
 5. Workflow دستی **Check live publishing readiness (no publishing)** را اجرا کن؛ این Workflow فقط بررسی خواندنی انجام می‌دهد و انتشار را خاموش نگه می‌دارد.
@@ -127,7 +129,7 @@ Worker داشبورد مدیریتی باید Secrets زیر را داشته ب�
 truth-trail check-config
 truth-trail preflight
 truth-trail preflight --remote
-truth-trail migrate
+truth-trail migrate --check
 truth-trail recover
 truth-trail analytics --limit 20
 python scripts/validate_public_repo.py
