@@ -63,7 +63,7 @@
 
 ## ۴. استقرار زمان‌بند Cloudflare
 
-برای Worker زمان‌بندی، یک GitHub App اختصاصی بساز و فقط روی همین مخزن نصب کن. حداقل مجوزهای لازم آن `Actions: Read and write` و `Contents: Read` است. سپس در Worker `daily-dispatch` این Secrets را ثبت کن:
+برای Worker زمان‌بندی، یک GitHub App اختصاصی بساز و فقط روی همین مخزن نصب کن. حداقل مجوزهای لازم آن `Actions: Read and write` و `Contents: Read` است. مقادیر زیر را در GitHub → Settings → Secrets and variables → Actions → Secrets ثبت کن؛ Workflow استقرار آن‌ها را پس از Deploy به‌صورت امن و از طریق ورودی استاندارد به Worker منتقل می‌کند. لازم نیست مقادیر را در چت یا فایل مخزن وارد کنی:
 
 - `GITHUB_APP_ID`
 - `GITHUB_INSTALLATION_ID`
@@ -72,7 +72,7 @@
 - `MANUAL_TRIGGER_TOKEN` با حداقل ۳۲ نویسه تصادفی
 - در صورت نیاز `NOTIFICATION_WEBHOOK_URL`
 
-Worker داشبورد مدیریتی باید Secrets زیر را داشته باشد:
+این مقادیر را نیز در GitHub Actions Secrets ثبت کن تا Workflow آن‌ها را پس از Deploy به Worker داشبورد منتقل کند:
 
 - `ADMIN_DASHBOARD_TOKEN` با حداقل ۳۲ نویسه تصادفی
 - `SUPABASE_URL`
@@ -82,7 +82,7 @@ Worker داشبورد مدیریتی باید Secrets زیر را داشته ب�
 - `META_GRAPH_API_VERSION`
 - `SUPABASE_MEDIA_BUCKET`
 
-برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد.
+برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. Workflow پیش از Deploy وجود و قالب Secrets لازم برای مقصد انتخابی را بررسی می‌کند؛ پس از Deploy آن‌ها را با `wrangler secret put` به Worker مربوط منتقل می‌کند و مقدار محرمانه را در خروجی چاپ نمی‌کند. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد.
 
 ## ۵. اتصال مجاز اینستاگرام
 
