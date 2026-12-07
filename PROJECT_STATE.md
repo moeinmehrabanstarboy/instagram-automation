@@ -39,8 +39,8 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Fixed Ruff lint findings in the source/test files. Fresh full CI result remains the final gate.
 - Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase secrets and private bucket are configured.
 - Added `src/instagram_automation/migrations.py`: ordered version discovery, SHA-256 integrity checks, transaction-scoped PostgreSQL advisory lock, transactional execution and append-only migration history.
-- Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; migration re-runs are no-ops and changed/missing applied files stop safely.
-- Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and actual application requires `confirm_apply=true`, `backup_verified=true` and the `main` branch. It validates `DATABASE_URL` TLS, verifies the latest encrypted private backup immediately before applying migrations, scopes Supabase secrets to the backup-verification step, and uses read-only repository permissions.
+- Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; migration re-runs are no-ops and changed/missing applied files stop safely. SHA-256 checksums normalize CRLF/LF for Windows/Linux parity.
+- Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and the entire job is main-only with an explicit main checkout. Actual application requires `confirm_apply=true` and `backup_verified=true`; it validates `DATABASE_URL` TLS, verifies the latest encrypted private backup immediately before applying migrations, scopes Supabase secrets to the backup-verification step, and uses read-only repository permissions.
 - Added migration ordering/filename tests, PostgreSQL integration assertions for history/idempotency/checksum drift, migration workflow policy tests and `docs/database-migrations.md`.
 
 ## Test status
