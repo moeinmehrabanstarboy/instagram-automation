@@ -62,6 +62,27 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     with pytest.raises(MigrationError, match="differs from the checked-in file"):
         store.migrate(changed_migration)
 
+    with store.connection() as conn:
+        security = conn.execute(
+            """
+            SELECT c.relrowsecurity AS rls_enabled
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = 'schema_migrations'
+            """
+        ).fetchone()
+        assert security["rls_enabled"] is True
+        roles = conn.execute(
+            "SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')"
+        ).fetchall()
+        for role in roles:
+            for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                granted = conn.execute(
+                    "SELECT has_table_privilege(%s, 'public.schema_migrations', %s) AS granted",
+                    (role["rolname"], privilege),
+                ).fetchone()["granted"]
+                assert granted is False
+
     run_id = str(uuid.uuid4())
     store.begin_run(run_id)
     assert store.get_run_resume_count(run_id) == 0
