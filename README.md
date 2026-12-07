@@ -2,7 +2,7 @@
 
 سامانه ماژولار تولید محتوای آموزشی درباره امنیت دیجیتال و پیشگیری از کلاهبرداری اینترنتی؛ طراحی‌شده برای اجرای Serverless با GitHub Actions، Cloudflare Workers و PostgreSQL/Supabase، بدون نیاز به VPS.
 
-> وضعیت فعلی: CI شاخه اصلی در Commit پایه سبز بوده است (۱۶۰ تست Python با PostgreSQL 16، شانزده تست Cloudflare Worker، Lint، Compile، اعتبارسنجی Workflowها و اسکن مخزن). شاخه `development` اکنون Runner نسخه‌بندی‌شده Migration و Workflow دستی check-first را اضافه می‌کند؛ CI تغییرات جدید در حال اعتبارسنجی است. پروژه Supabase طبق اعلام مدیر ساخته شده و در منطقه West EU (Ireland) قرار دارد، اما ثبت Secret اتصال، ساخت Bucketها و اجرای Migration واقعی هنوز تأیید نشده است. پیش‌فرض انتشار خاموش است.
+> وضعیت فعلی: شاخه `development` مسیر جایگزین اتصال مستقیم Supabase را پیاده‌سازی کرده و CI آن سبز است: ۱۶۶ تست Python با PostgreSQL 16 (بدون Skip)، پوشش ۷۳٪، شانزده تست Cloudflare Worker، Lint، Compile، اعتبارسنجی Workflowها، اسکن مخزن و ممیزی وابستگی‌ها موفق‌اند. پروژه Supabase طبق اعلام مدیر ساخته شده و در منطقه West EU (Ireland) قرار دارد؛ اما Secret اتصال GitHub، Bucketها و اجرای Migration روی دیتابیس واقعی هنوز تأیید نشده‌اند. تغییرات در Pull Request شماره ۵ منتظر بازبینی هستند و `main` بدون تغییر مانده است. پیش‌فرض انتشار خاموش است.
 
 ## اصول محصول
 
