@@ -9,7 +9,7 @@ from pathlib import Path
 from instagram_automation.analytics import InstagramAnalytics
 from instagram_automation.config import Settings
 from instagram_automation.database import PostgresStore
-from instagram_automation.pipeline import MIGRATION, run_once
+from instagram_automation.pipeline import MIGRATIONS_DIR, run_once
 from instagram_automation.preflight import run_preflight
 from instagram_automation.recovery import recover_pending
 
@@ -20,8 +20,9 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("check-config", help="Validate environment variables without printing secrets")
     preflight = commands.add_parser("preflight", help="Check publication readiness without publishing")
     preflight.add_argument("--remote", action="store_true", help="Check live PostgreSQL, Storage and Meta connectivity")
-    migrate = commands.add_parser("migrate", help="Apply PostgreSQL schema migration")
-    migrate.add_argument("--file", type=Path, default=MIGRATION)
+    migrate = commands.add_parser("migrate", help="Check or apply ordered PostgreSQL schema migrations")
+    migrate.add_argument("--file", type=Path, default=MIGRATIONS_DIR)
+    migrate.add_argument("--check", action="store_true", help="Show pending migrations without modifying the database")
     run = commands.add_parser("run", help="Run one durable content pipeline execution")
     run.add_argument("--run-id", help="Resume an existing run using its persisted checkpoints")
     run.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
@@ -51,8 +52,13 @@ def main() -> int:
         return 0 if all(item["status"] not in {"unavailable", "incomplete", "not_public"}
                         for item in report["checks"]) else 1
     if args.command == "migrate":
-        PostgresStore(settings.database_url).migrate(args.file)
-        print("Database migration completed.")
+        store = PostgresStore(settings.database_url)
+        if args.check:
+            result = store.migration_status(args.file)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        result = store.migrate(args.file)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     if args.command == "recover":
         result = recover_pending(settings)
