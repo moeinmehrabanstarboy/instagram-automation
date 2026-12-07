@@ -28,6 +28,22 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
         ).fetchone()["table_name"]
         assert table is None
 
+    broken_dir = tmp_path / "broken-migrations"
+    broken_dir.mkdir()
+    (broken_dir / "001_create_probe.sql").write_text(
+        "CREATE TABLE migration_rollback_probe (id INTEGER);\\n", encoding="utf-8"
+    )
+    (broken_dir / "002_invalid.sql").write_text("THIS IS NOT VALID SQL;\\n", encoding="utf-8")
+    with pytest.raises(DatabaseError):
+        store.migrate(broken_dir)
+    with store.connection() as conn:
+        assert conn.execute(
+            "SELECT to_regclass('public.migration_rollback_probe') AS table_name"
+        ).fetchone()["table_name"] is None
+        assert conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"] is None
+
     store.migrate(migrations_dir)
     store.migrate(migrations_dir)  # Re-running an applied migration must be a no-op.
     assert store.migration_status(migrations_dir) == {"applied": 1, "pending": [], "up_to_date": True}
