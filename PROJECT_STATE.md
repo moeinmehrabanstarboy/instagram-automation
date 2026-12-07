@@ -1,6 +1,6 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## Mission
 Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
@@ -36,7 +36,9 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Upgraded Pillow from `12.3.0` to `13.0.0` because GitHub's audit reported vulnerabilities in the former version.
 - Latest observed security audit after Pillow fix: PASS (dependency audit and public repository secret scan).
 - Fixed Ruff lint findings in the source/test files. Fresh full CI result remains the final gate.
-- Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase exists.
+- Fixed database backup shell step so generated PostgreSQL environment variables are written to a restricted temporary file before sourcing.
+- Supabase project provisioned and schema/storage setup completed. `public.rls_auto_enable()` execution revoked from `PUBLIC`, `anon`, and `authenticated`.
+- Backup and verification workflows were retried on 2026-12-07; both still failed because required GitHub Actions secret values were unavailable to the jobs. The backup job log showed `DATABASE_URL`, `SUPABASE_URL`, and `BACKUP_ENCRYPTION_PASSPHRASE` empty. Do not claim backup success.
 
 ## Test status
 ### Previously completed local archive checks
@@ -61,7 +63,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Earlier failed/cancelled runs are historical and superseded by these verified runs.
 
 ## External provider readiness (last owner-reported state)
-- Supabase: `not_created`
+- Supabase: project provisioned (`aioykzoqeygiuyfdvjym`, `eu-west-1`); initial schema migration applied (`20261207155610`), public media bucket and private encrypted-backup bucket created. Follow-up migration `20261207160335` restricts `rls_auto_enable()` execution to trusted roles.
 - Cloudflare: `account_only`
 - AI provider: `not_created`
 - Instagram account: `not_created`
@@ -80,7 +82,7 @@ No external project, access token, application, Worker deployment or live publis
 ## Remaining work
 1. Obtain a green CI run on the latest `main` commit: lint, compile, tests with PostgreSQL, Node Worker tests and repository scanner.
 2. Complete a source-level security review and check the SQL migration, concurrency, retry/idempotency and backup/restore paths.
-3. Configure Supabase free-tier project, private backup bucket and public final-media bucket; store secrets privately and run migration.
+3. Finish GitHub Actions secret configuration (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_ENCRYPTION_PASSPHRASE`) and rerun backup/verification; investigate why the configured `SUPABASE_URL` secret is not visible to workflows.
 4. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
 5. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
 6. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
