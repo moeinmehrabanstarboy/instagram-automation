@@ -19,6 +19,8 @@ python scripts/backup_tool.py verify
 
 The command downloads `latest.json`, validates its object names, fetches the two referenced private objects over HTTPS, verifies SHA-256, decrypts into a temporary directory with restrictive permissions, and checks the PostgreSQL custom archive table of contents. It does not print credentials or dump contents and removes the temporary files on exit.
 
+The scheduled creation workflow applies the same 500 MiB encrypted-file limit used by this verifier. Before it uploads a candidate or changes `latest.json`, it decrypts the new file locally and runs `pg_restore --list`. If the file is too large, cannot be decrypted, or is not a valid custom-format PostgreSQL archive, the workflow stops while leaving the previous `latest.json` pointer and snapshot pair untouched. The Supabase Service Role key and project URL are removed from the `pg_dump` and GPG subprocess environments; the upload step reads them only from a mode-600 temporary curl configuration.
+
 ## Restore into a newly created, empty PostgreSQL database
 
 **Do not restore over the live production database as a first recovery step.** Create a separate empty PostgreSQL database, preferably a separate Supabase project, and confirm the target is empty. Set the following additional variables:
