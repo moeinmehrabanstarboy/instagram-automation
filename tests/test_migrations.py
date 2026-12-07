@@ -42,3 +42,19 @@ def test_applied_history_must_be_a_sequential_prefix():
     history = {"002": ("002_second.sql", "b" * 64)}
     with pytest.raises(MigrationError, match="not a sequential prefix"):
         _pending(migrations, history)
+
+
+
+def test_checksum_is_stable_across_windows_and_unix_line_endings(tmp_path: Path):
+    unix_dir = tmp_path / "unix"
+    windows_dir = tmp_path / "windows"
+    unix_dir.mkdir()
+    windows_dir.mkdir()
+    sql = "CREATE TABLE example (id INTEGER);\n"
+    (unix_dir / "001_initial.sql").write_bytes(sql.encode("utf-8"))
+    (windows_dir / "001_initial.sql").write_bytes(sql.replace("\n", "\r\n").encode("utf-8"))
+
+    unix_migration = discover_migrations(unix_dir)[0]
+    windows_migration = discover_migrations(windows_dir)[0]
+    assert unix_migration.checksum == windows_migration.checksum
+    assert unix_migration.sql == windows_migration.sql
