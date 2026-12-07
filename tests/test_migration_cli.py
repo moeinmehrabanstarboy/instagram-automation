@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -79,9 +80,7 @@ def test_migrate_apply_uses_authorized_database_path(monkeypatch, capsys):
 
 def test_legacy_migration_script_entrypoint_is_read_only():
     script = (
-        __import__("pathlib").Path(__file__).resolve().parents[1]
-        / "scripts"
-        / "migrate.py"
+        Path(__file__).resolve().parents[1] / "scripts" / "migrate.py"
     ).read_text(encoding="utf-8")
     assert 'main(["migrate"])' in script
     assert "--apply" not in script
