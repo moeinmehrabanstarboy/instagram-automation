@@ -62,7 +62,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 
 ### Latest verified code checkpoint (2026-12-07)
 - Final `main` and `development` head: `a430c70d867f95a6b9a6f23304bf3b52b843d725`; both branches are identical after PR #9.
-- Main CI run `47875692854` and development CI run `47875667375`: **PASS**; Python suite **185 passed, 0 failed, 0 skipped**; coverage **74%**.
+- PR #9 exact-head CI run `47878632945` and dependency audit `47878633056`: **PASS**; Python suite **185 passed, 0 failed, 0 skipped**; coverage **74%**.
 - Main dependency audit `47875692898` and development audit `47875667477`: **PASS**; `pip-audit` and public-repository secret scan passed.
 - Ruff lint, Python compile, PostgreSQL 16 migration/integration, CLI apply guards, atomic rollback, idempotency, checksum drift, RLS/grant checks, and CRLF/LF portability: **PASS**.
 - Both Cloudflare Worker syntax checks and all **16 Worker tests**: **PASS**.
