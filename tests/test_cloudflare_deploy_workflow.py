@@ -24,7 +24,10 @@ def test_dashboard_validation_declares_every_optional_meta_variable():
 
 def test_dashboard_validation_allows_meta_to_remain_unconfigured():
     script = _dashboard_validation()
-    assert 'if [ -n "${INSTAGRAM_USER_ID:-}${INSTAGRAM_ACCESS_TOKEN:-}${META_GRAPH_API_VERSION:-}" ]; then' in script
+    assert (
+        'if [ -n "${INSTAGRAM_USER_ID:-}'
+        '${INSTAGRAM_ACCESS_TOKEN:-}${META_GRAPH_API_VERSION:-}" ]; then'
+    ) in script
     assert 'test -n "${INSTAGRAM_USER_ID:-}"' in script
     assert 'test -n "${INSTAGRAM_ACCESS_TOKEN:-}"' in script
     assert 'test -n "${META_GRAPH_API_VERSION:-}"' in script
