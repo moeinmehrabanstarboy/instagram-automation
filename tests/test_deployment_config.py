@@ -214,6 +214,7 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     workflow = yaml.load(workflow_path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert "workflow_dispatch" in workflow["on"]
     assert workflow["permissions"]["contents"] == "read"
+    assert workflow["jobs"]["migrate"]["if"] == "${{ github.ref == 'refs/heads/main' }}"
     assert workflow["on"]["workflow_dispatch"]["inputs"]["confirm_apply"]["default"] == "false"
     assert workflow["on"]["workflow_dispatch"]["inputs"]["backup_verified"]["default"] == "false"
     steps = workflow["jobs"]["migrate"]["steps"]
@@ -223,9 +224,10 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     assert "inputs.confirm_apply" in apply_step["if"]
     assert "inputs.backup_verified" in apply_step["if"]
     assert apply_step["run"] == "truth-trail migrate"
-    guard_step = next(step for step in steps if step["name"] == "Require main branch and verified backup acknowledgement")
-    assert "refs/heads/main" in guard_step["run"]
+    guard_step = next(step for step in steps if step["name"] == "Require backup verification acknowledgement")
     assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
+    checkout_step = next(step for step in steps if step["name"] == "Checkout main")
+    assert checkout_step["with"]["ref"] == "main"
     verify_step = next(step for step in steps if step["name"] == "Verify the current encrypted backup before applying")
     assert "inputs.confirm_apply" in verify_step["if"]
     assert "inputs.backup_verified" in verify_step["if"]
