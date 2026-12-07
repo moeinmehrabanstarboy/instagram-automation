@@ -19,7 +19,7 @@ def test_dashboard_validation_declares_every_optional_meta_variable():
         ("INSTAGRAM_ACCESS_TOKEN", "secrets"),
         ("META_GRAPH_API_VERSION", "vars"),
     ):
-        assert f"{name}: ${{ {source}.{name} }}" in step
+        assert f"{name}: ${{{{ {source}.{name} }}}}" in step
 
 
 def test_dashboard_validation_allows_meta_to_remain_unconfigured():
