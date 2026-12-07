@@ -178,7 +178,7 @@ def test_latest_backup_manifest_rejects_path_traversal_and_bad_timestamp(monkeyp
             "https://project.supabase.co", "private-backups", "service-key"
         )
 
-    
+
 def test_restore_uses_single_transaction_after_empty_target_check(tmp_path, monkeypatch):
     captured = {}
 
