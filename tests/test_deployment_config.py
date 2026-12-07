@@ -85,6 +85,14 @@ def test_publishing_workflows_scope_secrets_to_required_steps():
                     assert not secret_values
         assert spec["provider_steps"].issubset({step.get("name") for job in workflow["jobs"].values() for step in job["steps"]})
 
+def test_github_workflows_use_node24_compatible_action_majors():
+    workflow_dir = ROOT / ".github/workflows"
+    for path in sorted(workflow_dir.glob("*.yml")):
+        content = path.read_text(encoding="utf-8")
+        assert "actions/checkout@v4" not in content, path.name
+        assert "actions/setup-python@v5" not in content, path.name
+        assert "actions/setup-node@v4" not in content, path.name
+
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
     for path in [
         ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml",
