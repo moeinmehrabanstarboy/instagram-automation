@@ -225,6 +225,12 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     assert "inputs.backup_verified" in apply_step["if"]
     assert apply_step["run"] == "truth-trail migrate --apply"
     assert apply_step["env"]["MIGRATION_APPLY_APPROVED"] == "true"
+    assert "DATABASE_URL" in apply_step["env"]
+    validation_step = next(step for step in steps if step["name"] == "Validate secure PostgreSQL configuration")
+    status_step = next(step for step in steps if step["name"] == "Read migration status (no database writes)")
+    assert "DATABASE_URL" in validation_step["env"]
+    assert "DATABASE_URL" in status_step["env"]
+    assert "DATABASE_URL" not in workflow["jobs"]["migrate"]["env"]
     guard_step = next(step for step in steps if step["name"] == "Require backup verification acknowledgement")
     assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
     checkout_step = next(step for step in steps if step["name"] == "Checkout main")
