@@ -2,7 +2,7 @@
 
 سامانه ماژولار تولید محتوای آموزشی درباره امنیت دیجیتال و پیشگیری از کلاهبرداری اینترنتی؛ طراحی‌شده برای اجرای Serverless با GitHub Actions، Cloudflare Workers و PostgreSQL/Supabase، بدون نیاز به VPS.
 
-> وضعیت فعلی: کد برنامه، Migration دیتابیس، تست‌ها و GitHub Actions در مخزن عمومی ثبت شده‌اند. آخرین CI سبز است: ۱۶۰ تست Python با PostgreSQL 16، شانزده تست Cloudflare Worker، بررسی نحو Bash برای همه اسکریپت‌های Workflow، Lint، Compile و اسکن مخزن موفق شده‌اند؛ پوشش Python برابر ۷۲٪ و ممیزی وابستگی‌ها نیز موفق است. اجرای واقعی هنوز به ایجاد پروژه Supabase، ثبت Secrets، استقرار Cloudflare Worker و اتصال مجاز حساب حرفه‌ای Meta نیاز دارد. پیش‌فرض انتشار خاموش است.
+> وضعیت فعلی: CI شاخه اصلی در Commit پایه سبز بوده است (۱۶۰ تست Python با PostgreSQL 16، شانزده تست Cloudflare Worker، Lint، Compile، اعتبارسنجی Workflowها و اسکن مخزن). شاخه `development` اکنون Runner نسخه‌بندی‌شده Migration و Workflow دستی check-first را اضافه می‌کند؛ CI تغییرات جدید در حال اعتبارسنجی است. پروژه Supabase طبق اعلام مدیر ساخته شده و در منطقه West EU (Ireland) قرار دارد، اما ثبت Secret اتصال، ساخت Bucketها و اجرای Migration واقعی هنوز تأیید نشده است. پیش‌فرض انتشار خاموش است.
 
 ## اصول محصول
 
@@ -73,7 +73,7 @@ python scripts/validate_public_repo.py
 2. از بخش Storage یک Bucket عمومی با نام `truth-trail-media` بساز. این Bucket فقط برای تصاویر نهایی عمومی است؛ فایل‌های مدرک، شکایت یا داده‌های قربانی را هرگز در آن قرار نده.
 3. در GitHub Secret با نام `DATABASE_URL`، رشته اتصال PostgreSQL با SSL قرار بده. برای GitHub Actions از اتصال Pooler مناسب محیط CI استفاده کن.
 4. مقادیر `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY` را فقط در GitHub Secrets قرار بده. Service Role Key هرگز نباید در کد مرورگر یا فایل عمومی باشد.
-5. اجرا کن: `truth-trail migrate`.
+5. برای بررسی بدون تغییر دیتابیس اجرا کن: `truth-trail migrate --check`. برای اعمال کنترل‌شده، Workflow دستی **Apply versioned PostgreSQL migrations** را در GitHub Actions اجرا کن؛ پیش‌فرض آن فقط بررسی است و اعمال واقعی نیازمند تأیید صریح `confirm_apply=true` است. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
 
 RLS برای جداول اپلیکیشن فعال است و در این نسخه هیچ Policy عمومی برای anon/authenticated تعریف نشده است. دسترسی Backend از محیط امن سرور/CI انجام می‌شود. داشبورد عمومی نباید Service Role Key را به مرورگر ارسال کند.
 
