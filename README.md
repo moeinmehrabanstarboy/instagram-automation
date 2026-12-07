@@ -103,7 +103,8 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 | `DATABASE_URL` | اتصال SSL دیتابیس PostgreSQL |
 | `GEMINI_API_KEY` | اختیاری؛ بدون آن تولیدکننده آموزشی محلی فعال می‌شود و انتشار آموزشی همچنان ممکن است |
 | `SUPABASE_URL` | نشانی پروژه Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | کلید محرمانه برای عملیات سروری Supabase و Backup؛ فقط در GitHub Secrets و Worker Secrets |\n| `BACKUP_ENCRYPTION_PASSPHRASE` | عبارت عبور تصادفی حداقل ۳۲ نویسه برای رمزگذاری Backup؛ فقط در GitHub Secrets |
+| `SUPABASE_SERVICE_ROLE_KEY` | کلید محرمانه برای عملیات سروری Supabase و Backup؛ فقط در GitHub Secrets و Worker Secrets |
+| `BACKUP_ENCRYPTION_PASSPHRASE` | عبارت عبور تصادفی حداقل ۳۲ نویسه برای رمزگذاری Backup؛ فقط در GitHub Secrets |
 | `INSTAGRAM_USER_ID` | شناسه حساب Instagram Professional |
 | `INSTAGRAM_ACCESS_TOKEN` | توکن دسترسی رسمی Meta |
 | `NOTIFICATION_WEBHOOK_URL` | اختیاری؛ HTTPS webhook برای اعلان شکست Workflowها، فقط فراداده عملیاتی و بدون متن محتوا/کلیدها |
@@ -113,7 +114,8 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 | Variable | مقدار |
 |---|---|
 | `GEMINI_MODEL` | شناسه مدل فعال در پروژه Gemini؛ پیش‌فرض در کد `gemini-2.5-flash` است و باید در زمان راه‌اندازی بررسی شود |
-| `SUPABASE_MEDIA_BUCKET` | `truth-trail-media` |\n| `SUPABASE_BACKUP_BUCKET` | `truth-trail-private-backups` |
+| `SUPABASE_MEDIA_BUCKET` | `truth-trail-media` |
+| `SUPABASE_BACKUP_BUCKET` | `truth-trail-private-backups` |
 | `META_GRAPH_API_VERSION` | نسخه Graph API پشتیبانی‌شده در برنامه Meta |
 | `RSS_FEEDS` | فهرست URL فیدهای معتبر HTTPS با جداکننده ویرگول |
 | `PUBLISH_ENABLED` | تا پایان تست فقط `false`؛ پس از آماده‌شدن اتصال `true` |
