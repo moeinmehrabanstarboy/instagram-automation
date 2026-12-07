@@ -86,6 +86,12 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     run_id = str(uuid.uuid4())
     store.begin_run(run_id)
     assert store.get_run_resume_count(run_id) == 0
+    with pytest.raises(DatabaseError, match="already active"):
+        store.begin_run(run_id)
+    assert store.get_run_resume_count(run_id) == 0
+    store.finish_run(run_id, "failed")
+    store.begin_run(run_id)
+    assert store.get_run_resume_count(run_id) == 1
     store.save_checkpoint(run_id, "discovery", "completed", {"topic": "safe topic"})
     assert store.checkpoint(run_id, "discovery") == {"topic": "safe topic"}
     topic_id = store.save_topic(run_id, "آموزش عمومی امنیت دیجیتال")
