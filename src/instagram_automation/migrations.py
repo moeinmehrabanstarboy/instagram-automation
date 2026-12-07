@@ -125,6 +125,32 @@ def migration_status(
     }
 
 
+def _secure_migration_history(connection: Any) -> None:
+    """Keep internal migration metadata away from Supabase public API roles."""
+    connection.execute(
+        "ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY"
+    )
+    connection.execute(
+        "REVOKE ALL ON TABLE public.schema_migrations FROM PUBLIC"
+    )
+    # Supabase roles are absent in a plain PostgreSQL CI service, so revoke
+    # conditionally rather than requiring Supabase roles in local/test PostgreSQL.
+    connection.execute(
+        """
+        DO $migration_history_security$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+                EXECUTE 'REVOKE ALL ON TABLE public.schema_migrations FROM anon';
+            END IF;
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+                EXECUTE 'REVOKE ALL ON TABLE public.schema_migrations FROM authenticated';
+            END IF;
+        END
+        $migration_history_security$;
+        """
+    )
+
+
 def apply_migrations(
     connection_factory: Callable[[], ContextManager[Any]], source: Path
 ) -> dict[str, Any]:
@@ -143,7 +169,7 @@ def apply_migrations(
             )
             """
         )
-        connection.execute("REVOKE ALL ON TABLE public.schema_migrations FROM PUBLIC")
+        _secure_migration_history(connection)
         history = _read_history(connection)
         pending = _pending(migrations, history)
         for migration in pending:
