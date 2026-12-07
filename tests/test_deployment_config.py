@@ -109,6 +109,8 @@ def test_readme_tables_do_not_contain_escaped_newline_text():
     assert "| `SUPABASE_SERVICE_ROLE_KEY` |" in readme
     assert "| `BACKUP_ENCRYPTION_PASSPHRASE` |" in readme
 
+
+
 def test_github_workflows_use_node24_compatible_action_majors():
     workflow_dir = ROOT / ".github/workflows"
     for path in sorted(workflow_dir.glob("*.yml")):
@@ -116,6 +118,8 @@ def test_github_workflows_use_node24_compatible_action_majors():
         assert "actions/checkout@v4" not in content, path.name
         assert "actions/setup-python@v5" not in content, path.name
         assert "actions/setup-node@v4" not in content, path.name
+
+
 
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
     for path in [
