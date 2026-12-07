@@ -12,7 +12,17 @@ def test_pipeline_produces_dry_run_carousel_without_external_accounts(tmp_path, 
     assert result["published"] is False
     assert len(result["slides"]) == 5
     assert all(Path(path).exists() for path in result["slides"])
-    assert Path(result["output_dir"], "content-package.json").exists()
+    package_path = Path(result["output_dir"], "content-package.json")
+    manifest_path = Path(result["output_dir"], "manifest.json")
+    assert package_path.exists() and manifest_path.exists()
+    import json
+    package = json.loads(package_path.read_text(encoding="utf-8"))
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert package["generation_mode"] == "fallback"
+    assert package["caption_fa"].strip() and package["caption_en"].strip()
+    assert manifest["content_status"] == "ready"
+    assert manifest["automatic_publish_allowed"] is True
+    assert len(manifest["assets"]) == 5
 
 
 def test_pipeline_rejects_manual_publish_during_dry_run():
