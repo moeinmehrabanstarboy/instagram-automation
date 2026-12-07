@@ -226,7 +226,20 @@ export default {
     }));
   },
   async fetch(request, env) {
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/dispatch") {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/healthz") {
+      return Response.json(
+        { status: "ok" },
+        {
+          headers: {
+            "Cache-Control": "no-store, private",
+            "X-Content-Type-Options": "nosniff",
+            "X-Robots-Tag": "noindex, nofollow, noarchive",
+          },
+        },
+      );
+    }
+    if (request.method !== "POST" || url.pathname !== "/dispatch") {
       return new Response("Not found", { status: 404 });
     }
     const expected = env.MANUAL_TRIGGER_TOKEN;
