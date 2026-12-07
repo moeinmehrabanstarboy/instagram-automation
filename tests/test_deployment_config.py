@@ -215,12 +215,17 @@ def test_database_migration_workflow_is_manual_and_requires_confirmation():
     assert "workflow_dispatch" in workflow["on"]
     assert workflow["permissions"]["contents"] == "read"
     assert workflow["on"]["workflow_dispatch"]["inputs"]["confirm_apply"]["default"] == "false"
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["backup_verified"]["default"] == "false"
     steps = workflow["jobs"]["migrate"]["steps"]
     names = [step["name"] for step in steps]
     assert names.index("Read migration status (no database writes)") < names.index("Apply pending migrations")
     apply_step = next(step for step in steps if step["name"] == "Apply pending migrations")
     assert "inputs.confirm_apply" in apply_step["if"]
+    assert "inputs.backup_verified" in apply_step["if"]
     assert apply_step["run"] == "truth-trail migrate"
+    guard_step = next(step for step in steps if step["name"] == "Require main branch and verified backup acknowledgement")
+    assert "refs/heads/main" in guard_step["run"]
+    assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
     workflow_text = workflow_path.read_text(encoding="utf-8")
     assert "sslmode" in workflow_text
     assert "SUPABASE_SERVICE_ROLE_KEY" not in workflow_text
