@@ -12,7 +12,7 @@ DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="TEST_DATABASE_URL is not configured")
 
 
-def test_postgres_schema_checkpoints_and_content_persistence():
+def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     store = PostgresStore(DATABASE_URL or "")
     migration = Path(__file__).resolve().parents[1] / "migrations" / "001_initial_schema.sql"
     initial_status = store.migration_status(migration)
@@ -22,7 +22,10 @@ def test_postgres_schema_checkpoints_and_content_persistence():
         "up_to_date": False,
     }
     with store.connection() as conn:
-        assert conn.execute("SELECT to_regclass('public.schema_migrations') AS table_name").fetchone()["table_name"] is None
+        table = conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"]
+        assert table is None
 
     store.migrate(migration)
     store.migrate(migration)  # Re-running an applied migration must be a no-op.
@@ -36,17 +39,11 @@ def test_postgres_schema_checkpoints_and_content_persistence():
     assert recorded[0]["name"] == "001_initial_schema.sql"
     assert len(recorded[0]["checksum"]) == 64
 
-    changed_migration = migration.with_name("001_initial_schema.sql")
     changed_copy = migration.read_text(encoding="utf-8") + "\n-- changed after application\n"
-    changed_migration = migration.parent.parent / "temporary-migration-copy" / changed_migration.name
-    changed_migration.parent.mkdir()
+    changed_migration = tmp_path / "001_initial_schema.sql"
     changed_migration.write_text(changed_copy, encoding="utf-8")
-    try:
-        with pytest.raises(MigrationError, match="differs from the checked-in file"):
-            store.migrate(changed_migration)
-    finally:
-        changed_migration.unlink()
-        changed_migration.parent.rmdir()
+    with pytest.raises(MigrationError, match="differs from the checked-in file"):
+        store.migrate(changed_migration)
 
     run_id = str(uuid.uuid4())
     store.begin_run(run_id)
