@@ -109,15 +109,25 @@ class PostgresStore:
         if configured_max_resume_count is not None and not 1 <= configured_max_resume_count <= 10:
             raise ValueError("configured_max_resume_count must be between 1 and 10")
         statuses = "status IN ('failed','paused')" if include_paused else "status='failed'"
-        query = f"""SELECT id FROM automation_runs
-                  WHERE resume_count < max_resume_count
+        eligible = f"""resume_count < max_resume_count
                     AND ({statuses}
                      OR (status='running' AND updated_at < now() - interval '10 minutes'))"""
         params: tuple[int, ...] = ()
         if configured_max_resume_count is not None:
-            query += " AND resume_count < %s"
+            eligible += " AND resume_count < %s"
             params = (configured_max_resume_count,)
-        query += " ORDER BY updated_at DESC LIMIT 1"
+        # Claim under row lock so concurrent workers cannot select the same run.
+        query = f"""WITH candidate AS (
+                       SELECT id FROM automation_runs
+                       WHERE {eligible}
+                       ORDER BY updated_at DESC
+                       FOR UPDATE SKIP LOCKED LIMIT 1
+                    )
+                    UPDATE automation_runs AS run
+                    SET status='running', resume_count=run.resume_count+1,
+                        error_summary=NULL, updated_at=now()
+                    FROM candidate WHERE run.id=candidate.id
+                    RETURNING run.id"""
         with self.connection() as conn:
             row = conn.execute(query, params).fetchone()
         return str(row["id"]) if row else None
@@ -131,8 +141,14 @@ class PostgresStore:
             conn.execute(
                 """INSERT INTO automation_runs(id, run_key, status, current_stage, max_resume_count)
                    VALUES (%s, %s, 'running', 'initializing', %s)
-                   ON CONFLICT (id) DO UPDATE SET status='running', resume_count=automation_runs.resume_count+1,
-                   max_resume_count=EXCLUDED.max_resume_count, error_summary=NULL, updated_at=now()""",
+                   ON CONFLICT (id) DO UPDATE SET
+                     status='running',
+                     resume_count=automation_runs.resume_count+1,
+                     max_resume_count=EXCLUDED.max_resume_count,
+                     error_summary=NULL, updated_at=now()
+                   WHERE automation_runs.status IN ('failed','paused')
+                      OR (automation_runs.status='running'
+                          AND automation_runs.updated_at < now() - interval '10 minutes')""",
                 (identifier, run_key, max_resume_count),
             )
             self._audit(conn, "automation.run_started", "automation_run", identifier)
