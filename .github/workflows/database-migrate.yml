@@ -1,0 +1,83 @@
+name: Apply versioned PostgreSQL migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_apply:
+        description: "Set true only when you explicitly approve applying pending migrations to the configured database."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: truth-trail-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install migration runner
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Validate secure PostgreSQL configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "DATABASE_URL secret is not configured."
+            exit 1
+          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import parse_qs, urlsplit
+
+          value = urlsplit(os.environ["DATABASE_URL"])
+          query = parse_qs(value.query)
+          try:
+              port = value.port
+          except ValueError:
+              raise SystemExit("DATABASE_URL has an invalid port")
+          sslmode = query.get("sslmode", [""])[0]
+          if (
+              value.scheme not in {"postgres", "postgresql"}
+              or not value.hostname
+              or not value.username
+              or not value.password
+              or not value.path.strip("/")
+              or (port is not None and not 1 <= port <= 65535)
+              or sslmode not in {"require", "verify-ca", "verify-full"}
+              or value.fragment
+          ):
+              raise SystemExit("DATABASE_URL must be a valid PostgreSQL URL with TLS required")
+          print("PostgreSQL connection configuration is valid; credentials were not displayed.")
+          PY
+
+      - name: Read migration status (no database writes)
+        run: truth-trail migrate --check
+
+      - name: Apply pending migrations
+        if: ${{ inputs.confirm_apply }}
+        run: truth-trail migrate
+
+      - name: Confirm check-only run
+        if: ${{ !inputs.confirm_apply }}
+        run: echo "Check-only run completed. No migration changes were applied."
