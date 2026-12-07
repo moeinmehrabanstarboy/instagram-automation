@@ -44,7 +44,10 @@ def discover_migrations(source: Path) -> list[Migration]:
         seen_versions.add(version_number)
         try:
             raw = path.read_bytes()
-            sql = raw.decode("utf-8")
+            decoded = raw.decode("utf-8")
+            # Git may check out LF as CRLF on Windows; checksum the portable LF form.
+            sql = decoded.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+            raw = sql.encode("utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             raise MigrationError(f"Unable to read migration: {path.name}") from exc
         if not sql.strip():
