@@ -1,8 +1,8 @@
-from instagram_automation.config import Settings
-from instagram_automation.database import PostgresStore
-from instagram_automation.pipeline import MIGRATIONS_DIR
+import sys
+
+from instagram_automation.cli import main
+
 
 if __name__ == "__main__":
-    settings = Settings.from_env()
-    result = PostgresStore(settings.database_url).migrate(MIGRATIONS_DIR)
-    print(result)
+    sys.argv[1:1] = ["migrate"]
+    sys.exit(main())
