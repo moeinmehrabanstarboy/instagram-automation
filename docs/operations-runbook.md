@@ -78,10 +78,13 @@
 - `ADMIN_DASHBOARD_TOKEN` با حداقل ۳۲ نویسه تصادفی
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
+
+اتصال Meta/Instagram برای نمایش داشبورد الزامی نیست. فقط پس از آماده‌شدن حساب Professional و مجوز رسمی، هر دو Secret زیر را همراه با نسخه API تنظیم کن؛ یا هر سه مقدار را خالی بگذار تا وضعیت Instagram در داشبورد `not_configured` بماند:
 - `INSTAGRAM_USER_ID`
 - `INSTAGRAM_ACCESS_TOKEN`
+
 این دو مورد Secret نیستند؛ آن‌ها را در بخش **Actions Variables** ثبت کن:
-- `META_GRAPH_API_VERSION`
+- `META_GRAPH_API_VERSION` (فقط همراه دو Secret اتصال Meta)
 - `SUPABASE_MEDIA_BUCKET` (در صورت حذف، مقدار پیش‌فرض `truth-trail-media` استفاده می‌شود)
 
 برای استقرار، GitHub Actions → **Deploy Cloudflare Workers** را با `target=all` اجرا کن. Workflow پیش از Deploy وجود و قالب Secrets لازم برای مقصد انتخابی را بررسی می‌کند؛ پس از Deploy آن‌ها را با `wrangler secret put` به Worker مربوط منتقل می‌کند و مقدار محرمانه را در خروجی چاپ نمی‌کند. توکن داشبورد را در اختیار افراد دیگر قرار نده. این داشبورد صرفاً مانیتورینگ خواندنی است و Endpoint مدیریتی برای تغییر صف یا انتشار دستی ندارد.
