@@ -61,18 +61,16 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Verified development head: `91c379a17e0b474439633b684607702828220a91`.
-- Push CI run `47787842547`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Pull Request CI run `47787849883`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Dependency security audit: Push `47787842622` and Pull Request `47787849919`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
+- Final `main` and `development` head: `db6268aa3c6a2ed5ab06437ca672c98588411db3`; both branches are identical.
+- Main CI run `47875692854` and development CI run `47875667375`: **PASS**; Python suite **182 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Main dependency audit `47875692898` and development audit `47875667477`: **PASS**; `pip-audit` and public-repository secret scan passed.
 - Ruff lint, Python compile, PostgreSQL 16 migration/integration, CLI apply guards, atomic rollback, idempotency, checksum drift, RLS/grant checks, and CRLF/LF portability: **PASS**.
 - Both Cloudflare Worker syntax checks and all **16 Worker tests**: **PASS**.
-- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and backup subprocess secret isolation: **PASS**.
+- Workflow YAML/Bash validation, step-scoped secret policy, Cloudflare runtime-secret deployment tests, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and backup subprocess secret isolation: **PASS**.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
-- Actions use major version 7; no Node.js 20 deprecation warning was present in the exact-head CI log.
-- PR #5 was merged to `main` as `40b13241fe2ad57e5337366ede1d2aa52f6c4b81`; Dependabot PRs #1, #2 and #4 were also merged as history-only reconciliation commits because their code was already included. PR #3 had previously been closed after Pillow 13 was integrated.
-- Final `main` head: `ccb0b5e5200b21b9e54ed39b67bdde60e39687e1`. CI run `47872107211` and dependency audit run `47872107210`: PASS; Python suite 181 passed, coverage 74%, PostgreSQL 16 integration and 16 Worker tests passed.
-- `development` was fast-forwarded to the same `main` head; comparison now has no outstanding development-only changes.
+- PR #5 (core hardening), PR #6 (post-merge status reconciliation) and PR #7 (Cloudflare runtime-secret deployment) were merged. Dependabot PRs #1, #2 and #4 were merged as history-only reconciliation commits because their code was already included; PR #3 had previously been closed after Pillow 13 was integrated.
+- Cloudflare deployment workflow now validates provider configuration and transfers Worker secrets through Wrangler stdin; it has not yet been run against the user's Cloudflare account.
+- `development` is fast-forward synchronized with `main`; no development-only commits remain.
 
 ### Historical baseline
 - The 2026-12-06 baseline (`b7b2001`) and its earlier CI runs are retained here as historical records only; the authoritative current result is the post-merge `main` checkpoint above.
@@ -80,11 +78,11 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 ## External provider readiness (last owner-reported state)
 - Supabase project: `created` (owner-reported); region `West EU (Ireland)`; dashboard access confirmed. GitHub connection secrets, Storage buckets and live database connection are not yet independently verified.
 - Direct ChatGPT-to-Supabase authentication: currently blocked by `Access from your region is restricted`; development uses GitHub Actions and versioned SQL migrations instead.
-- Cloudflare: `account_only`
+- Cloudflare: `account_only`; no Worker deployment or Cloudflare API credentials have been verified.
 - AI provider: `not_created`
 - Instagram account: `not_created`
 - Cost policy: `zero`
-The Supabase project exists, but no provider access token, GitHub database Secret, Storage Bucket, Worker deployment or live Instagram publishing connection has been verified here.
+The Supabase project exists, but no GitHub database/backup Secrets, Storage Buckets, live database connection, Worker deployment or Instagram publishing connection has been verified. The last backup workflow run failed in its configuration-validation step because `DATABASE_URL`, `SUPABASE_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` were empty in the runner; no database dump or upload was attempted.
 
 ## Security and operational guardrails
 - `PUBLISH_ENABLED=false` and `DRY_RUN=true` remain the defaults.
@@ -100,7 +98,7 @@ The Supabase project exists, but no provider access token, GitHub database Secre
 2. Verify a current encrypted backup and review the live database schema before any migration apply; the migration workflow is available on `main` but must remain check-only until those safeguards are confirmed.
 3. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
 4. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
-5. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
+5. Configure the GitHub App and Cloudflare credentials; the updated Deploy Cloudflare Workers workflow now provisions each Worker’s runtime secrets automatically after deployment.
 6. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
 7. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
 8. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
