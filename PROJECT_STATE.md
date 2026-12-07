@@ -55,17 +55,18 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Verified development code commit: `972de9b0f8be4386d380094da46179d1febf4c64`.
-- Push CI run `47755747303`: **PASS**; Python suite **176 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Dependency security audit run `47755747326`: **PASS**; `pip-audit` and the public-repository heuristic scan passed.
+- Verified development head: `f285d44aa62528b2cb722db7c324ed8686f82611`.
+- Push CI run `47786801293`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Pull Request CI run `47786808995`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Dependency security audit: Push `47786801252` and Pull Request `47786809056`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
 - Ruff lint: PASS; Python compile: PASS.
-- PostgreSQL 16 integration: PASS, including migration ordering, read-only status inspection, atomic rollback, idempotency, history persistence and checksum-drift rejection.
+- PostgreSQL 16 integration: PASS, including migration ordering, read-only status, atomic rollback, idempotency, checksum drift, RLS on the migration-history table and role-privilege checks.
 - CLI migration guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
 - CRLF/LF checksum portability tests: PASS.
 - Both Cloudflare Worker syntax checks and all **16 Worker tests**: PASS.
-- Workflow YAML/Bash validation, step-scoped secret policy tests, legacy Action-version regression tests, README table regression test and public-repository heuristic secret scan: PASS.
+- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization and public-repository heuristic secret scan: PASS.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
-- Actions were upgraded to major version 7; the exact-head CI log contained no Node.js 20 deprecation warning.
+- Actions use major version 7; no Node.js 20 deprecation warning was present in the exact-head CI log.
 - CI and dependency audit are green on `development`; PR #5 remains open and no changes were merged to `main`.
 
 ### Verified `main` baseline (2026-12-06)
