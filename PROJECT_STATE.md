@@ -1,6 +1,6 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-07 (post-PR #10 operational checkpoint sync)
+Last updated: 2026-12-07 (post-PR #12 dispatcher health endpoint)
 
 ## Mission
 Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
@@ -9,7 +9,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Repository: https://github.com/moeinmehrabanstarboy/instagram-automation
 - Visibility: Public
 - Default and scheduled execution branch: `main`.
-- Active integration branch: `development`, fast-forward synchronized to `main` at `0d881436ee483587beb88c5e4d433226d3c2bffe` after all reviewed changes were merged.
+- Active integration branch: `development`, fast-forward synchronized to `main` at `d441392895623ab6330c982b4c94c8750ee73e7a` after all reviewed changes were merged.
 - Work on this repository is separate from Lenya.
 - Recovered source ZIP was uploaded and successfully imported. The one-time import workflow was deleted after success.
 - Imported source commit: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
@@ -61,16 +61,17 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Final `main` and `development` head: `a430c70d867f95a6b9a6f23304bf3b52b843d725`; both branches are identical after PR #10.
-- PR #10 exact-head CI run `47879116664` and dependency audit `47879116561`: **PASS**; Python suite **185 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Final `main` and `development` head: `a430c70d867f95a6b9a6f23304bf3b52b843d725`; both branches are identical after PR #12.
+- main CI run `47881972656` and dependency audit `47881972759`: **PASS**; Python suite **185 passed, 0 failed, 0 skipped**; coverage **74%**; Cloudflare Worker suite **18 passed, 0 failed**.
 - Main dependency audit `47875692898` and development audit `47875667477`: **PASS**; `pip-audit` and public-repository secret scan passed.
 - Ruff lint, Python compile, PostgreSQL 16 migration/integration, CLI apply guards, atomic rollback, idempotency, checksum drift, RLS/grant checks, and CRLF/LF portability: **PASS**.
-- Both Cloudflare Worker syntax checks and all **16 Worker tests**: **PASS**.
+- Both Cloudflare Worker syntax checks and all **18 Worker tests**: **PASS**.
 - Workflow YAML/Bash validation, step-scoped secret policy, Cloudflare runtime-secret deployment tests, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and backup subprocess secret isolation: **PASS**.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
-- PR #5 (core hardening), PR #6 (post-merge status reconciliation), PR #7 (Cloudflare runtime-secret deployment) and PR #9 (Cloudflare admin-dashboard deployment preflight fix) and PR #10 (operational checkpoint documentation sync) were merged. Dependabot PRs #1, #2 and #4 were merged as history-only reconciliation commits because their code was already included; PR #3 had previously been closed after Pillow 13 was integrated.
+- PR #5 (core hardening), PR #6 (post-merge status reconciliation), PR #7 (Cloudflare runtime-secret deployment) and PR #9 (Cloudflare admin-dashboard deployment preflight fix), PR #10 (operational checkpoint documentation sync), PR #11 (post-PR #10 checkpoint correction) and PR #12 (dispatcher health endpoint) were merged. Dependabot PRs #1, #2 and #4 were merged as history-only reconciliation commits because their code was already included; PR #3 had previously been closed after Pillow 13 was integrated.
+- Daily dispatcher now exposes a read-only `/healthz` endpoint for post-deployment runtime checks; it returns no configuration or secret data, and `/dispatch` remains token-protected. The admin dashboard also has its own `/healthz` endpoint.
 - Cloudflare deployment workflow validates provider configuration and transfers Worker secrets through Wrangler stdin. PR #9 fixed the admin-dashboard preflight so Meta remains optional unless all three Meta settings are configured; regression tests cover this behavior. The workflow has not yet been run against the user's Cloudflare account.
-- `development` is fast-forward synchronized with `main`; no development-only commits remain. Main CI and dependency audit for PR #10 passed, including Ruff, compile, PostgreSQL 16 integration, Python tests, Worker syntax/tests and public secret scan.
+- `development` is fast-forward synchronized with `main`; no development-only commits remain. Main CI and dependency audit after PR #12 passed, including Ruff, compile, PostgreSQL 16 integration, Python tests, Worker syntax/tests and public secret scan.
 
 ### Historical baseline
 - The 2026-12-06 baseline (`b7b2001`) and its earlier CI runs are retained here as historical records only; the authoritative current result is the post-merge `main` checkpoint above.
