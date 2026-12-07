@@ -28,6 +28,23 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
         ).fetchone()["table_name"]
         assert table is None
 
+    # Existing app tables without a recorded baseline must never be auto-adopted.
+    with store.connection() as conn:
+        conn.execute("CREATE TABLE sources (id INTEGER PRIMARY KEY)")
+        conn.execute("INSERT INTO sources(id) VALUES (7)")
+    with pytest.raises(MigrationError, match="refusing automatic baseline adoption"):
+        store.migration_status(migrations_dir)
+    with pytest.raises(MigrationError, match="refusing automatic baseline adoption"):
+        store.migrate(migrations_dir)
+    with store.connection() as conn:
+        assert conn.execute(
+            "SELECT id FROM sources"
+        ).fetchone()["id"] == 7
+        assert conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"] is None
+        conn.execute("DROP TABLE sources")
+
     broken_dir = tmp_path / "broken-migrations"
     broken_dir.mkdir()
     (broken_dir / "001_create_probe.sql").write_text(

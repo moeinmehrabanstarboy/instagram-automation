@@ -80,6 +80,24 @@ def _read_history(connection: Any) -> dict[str, tuple[str, str]]:
     }
 
 
+_APPLICATION_TABLES = (
+    "sources", "research_topics", "cases", "case_evidence", "content_items",
+    "content_versions", "media_assets", "publishing_accounts", "publishing_queue",
+    "publishing_logs", "analytics", "automation_runs", "job_checkpoints",
+    "automation_errors", "audit_logs", "system_settings", "usage_events",
+)
+
+
+def _existing_application_tables(connection: Any) -> list[str]:
+    names = ", ".join(f"'{name}'" for name in _APPLICATION_TABLES)
+    rows = connection.execute(
+        "SELECT table_name FROM information_schema.tables "
+        "WHERE table_schema='public' AND table_type='BASE TABLE' "
+        f"AND table_name IN ({names}) ORDER BY table_name"
+    ).fetchall()
+    return [str(row["table_name"]) for row in rows]
+
+
 def _pending(migrations: list[Migration], history: dict[str, tuple[str, str]]) -> list[Migration]:
     local = {item.version: item for item in migrations}
     for version, (name, _checksum) in history.items():
@@ -117,6 +135,14 @@ def migration_status(
     migrations = discover_migrations(source)
     with connection_factory() as connection:
         history = _read_history(connection)
+        existing_tables = _existing_application_tables(connection) if not history else []
+    if existing_tables:
+        names = ", ".join(existing_tables)
+        raise MigrationError(
+            "Existing application tables were found without migration history "
+            f"({names}); refusing automatic baseline adoption. Review the live schema "
+            "and create an explicit, verified baseline before applying migrations."
+        )
     pending = _pending(migrations, history)
     return {
         "applied": len(history),
@@ -171,6 +197,15 @@ def apply_migrations(
         )
         _secure_migration_history(connection)
         history = _read_history(connection)
+        if not history:
+            existing_tables = _existing_application_tables(connection)
+            if existing_tables:
+                names = ", ".join(existing_tables)
+                raise MigrationError(
+                    "Existing application tables were found without migration history "
+                    f"({names}); refusing automatic baseline adoption. Review the live schema "
+                    "and create an explicit, verified baseline before applying migrations."
+                )
         pending = _pending(migrations, history)
         for migration in pending:
             # prepare=False keeps PostgreSQL's simple-query handling for multi-statement SQL files.
