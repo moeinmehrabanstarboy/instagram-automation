@@ -40,7 +40,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase secrets and private bucket are configured.
 - Added `src/instagram_automation/migrations.py`: ordered version discovery, SHA-256 integrity checks, transaction-scoped PostgreSQL advisory lock, transactional execution and append-only migration history.
 - Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; migration re-runs are no-ops and changed/missing applied files stop safely.
-- Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and actual application requires the explicit `confirm_apply=true` input. It validates `DATABASE_URL` TLS and uses read-only repository permissions.
+- Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and actual application requires `confirm_apply=true`, `backup_verified=true` and the `main` branch. It validates `DATABASE_URL` TLS and uses read-only repository permissions.
 - Added migration ordering/filename tests, PostgreSQL integration assertions for history/idempotency/checksum drift, migration workflow policy tests and `docs/database-migrations.md`.
 
 ## Test status
