@@ -94,6 +94,21 @@ jobs:
             exit 1
           fi
 
+      - name: Install PostgreSQL backup verification tools
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client gnupg
+
+      - name: Verify the current encrypted backup before applying
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_BACKUP_BUCKET: ${{ vars.SUPABASE_BACKUP_BUCKET || 'truth-trail-private-backups' }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: python scripts/backup_tool.py verify
+
       - name: Apply pending migrations
         if: ${{ inputs.confirm_apply && inputs.backup_verified }}
         run: truth-trail migrate
