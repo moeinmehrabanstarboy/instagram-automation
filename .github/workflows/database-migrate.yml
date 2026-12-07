@@ -23,14 +23,17 @@ concurrency:
 
 jobs:
   migrate:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PYTHONUNBUFFERED: "1"
     steps:
-      - name: Checkout selected branch
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -79,16 +82,12 @@ jobs:
       - name: Read migration status (no database writes)
         run: truth-trail migrate --check
 
-      - name: Require main branch and verified backup acknowledgement
+      - name: Require backup verification acknowledgement
         if: ${{ inputs.confirm_apply }}
         env:
           BACKUP_VERIFIED: ${{ inputs.backup_verified }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "Applying migrations is permitted only from the default main branch."
-            exit 1
-          fi
           if [ "$BACKUP_VERIFIED" != "true" ]; then
             echo "Verify the current database backup and set backup_verified=true before applying."
             exit 1
