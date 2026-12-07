@@ -95,6 +95,10 @@ jobs:
           printf 'header = "Authorization: Bearer %s"\nheader = "apikey: %s"\n' \
             "$SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_SERVICE_ROLE_KEY" > "$TMP_DIR/curl.conf"
           chmod 600 "$TMP_DIR/curl.conf"
+          # Keep the project URL in a non-exported shell variable for the later curl
+          # commands; provider credentials must not flow into pg_dump or GPG.
+          SUPABASE_BASE_URL="${SUPABASE_URL%/}"
+          unset SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL
           # Parse the PostgreSQL URL into libpq environment variables so its password
           # is not passed as a pg_dump command-line argument.
           python - <<'PY' > "$TMP_DIR/pg.env"
@@ -152,7 +156,8 @@ jobs:
           ENCRYPTED_OBJECT="snapshots/backup-$SNAPSHOT_ID.dump.gpg"
           CHECKSUM_OBJECT="$ENCRYPTED_OBJECT.sha256"
           export ENCRYPTED_OBJECT CHECKSUM_OBJECT
-          BASE_URL="${SUPABASE_URL%/}/storage/v1/object"
+          BASE_URL="${SUPABASE_BASE_URL}/storage/v1/object"
+          unset SUPABASE_BASE_URL
 
           # Preserve the old manifest first. The new backup is immutable and is
           # made current only after both data and checksum uploads succeed.
