@@ -103,6 +103,12 @@ def test_publishing_workflows_scope_secrets_to_required_steps():
             for value in job.get("env", {}).values():
                 assert "secrets." not in str(value), f"{path.name}:{job_name}"
 
+def test_readme_tables_do_not_contain_escaped_newline_text():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "\\n" not in readme
+    assert "| `SUPABASE_SERVICE_ROLE_KEY` |" in readme
+    assert "| `BACKUP_ENCRYPTION_PASSPHRASE` |" in readme
+
 def test_github_workflows_use_node24_compatible_action_majors():
     workflow_dir = ROOT / ".github/workflows"
     for path in sorted(workflow_dir.glob("*.yml")):
