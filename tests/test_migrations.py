@@ -34,6 +34,28 @@ def test_discover_migrations_rejects_empty_file(tmp_path: Path):
 
 
 
+def test_migration_history_is_private_to_supabase_api_roles():
+    from instagram_automation.migrations import _secure_migration_history
+
+    class RecordingConnection:
+        def __init__(self):
+            self.statements = []
+
+        def execute(self, statement, params=None):
+            self.statements.append(" ".join(statement.split()))
+            return self
+
+    connection = RecordingConnection()
+    _secure_migration_history(connection)
+    combined = " ".join(connection.statements)
+    assert "ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY" in combined
+    assert "REVOKE ALL ON TABLE public.schema_migrations FROM PUBLIC" in combined
+    assert "rolname = 'anon'" in combined
+    assert "rolname = 'authenticated'" in combined
+    assert "FROM anon" in combined
+    assert "FROM authenticated" in combined
+
+
 def test_applied_history_must_be_a_sequential_prefix():
     migrations = [
         Migration("001", "001_first.sql", "a" * 64, "SELECT 1;"),
