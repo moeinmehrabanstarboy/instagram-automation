@@ -40,10 +40,10 @@ jobs:
       - name: Validate daily dispatcher runtime secrets
         if: ${{ inputs.target == 'all' || inputs.target == 'daily-dispatch' }}
         env:
-          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
-          GITHUB_INSTALLATION_ID: ${{ secrets.GITHUB_INSTALLATION_ID }}
-          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
-          GITHUB_REPOSITORY: ${{ secrets.GITHUB_REPOSITORY }}
+          GITHUB_APP_ID: ${{ secrets.TRUTH_TRAIL_GITHUB_APP_ID }}
+          GITHUB_INSTALLATION_ID: ${{ secrets.TRUTH_TRAIL_GITHUB_INSTALLATION_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.TRUTH_TRAIL_GITHUB_APP_PRIVATE_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           MANUAL_TRIGGER_TOKEN: ${{ secrets.MANUAL_TRIGGER_TOKEN }}
         run: |
           set -euo pipefail
@@ -101,10 +101,10 @@ jobs:
       - name: Configure daily dispatcher runtime secrets
         if: ${{ inputs.target == 'all' || inputs.target == 'daily-dispatch' }}
         env:
-          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
-          GITHUB_INSTALLATION_ID: ${{ secrets.GITHUB_INSTALLATION_ID }}
-          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
-          GITHUB_REPOSITORY: ${{ secrets.GITHUB_REPOSITORY }}
+          GITHUB_APP_ID: ${{ secrets.TRUTH_TRAIL_GITHUB_APP_ID }}
+          GITHUB_INSTALLATION_ID: ${{ secrets.TRUTH_TRAIL_GITHUB_INSTALLATION_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.TRUTH_TRAIL_GITHUB_APP_PRIVATE_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           MANUAL_TRIGGER_TOKEN: ${{ secrets.MANUAL_TRIGGER_TOKEN }}
           NOTIFICATION_WEBHOOK_URL: ${{ secrets.NOTIFICATION_WEBHOOK_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
