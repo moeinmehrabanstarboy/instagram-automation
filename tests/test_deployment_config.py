@@ -37,6 +37,90 @@ def test_content_workflow_runs_only_from_schedule_or_manual_dispatch():
     assert workflow["jobs"]["run-content-pipeline"]["steps"][0]["with"]["ref"] == "main"
 
 
+def test_publishing_workflows_scope_secrets_to_required_steps():
+    workflow_specs = {
+        "content-pipeline.yml": {
+            "provider_steps": {
+                "Apply database migrations (read-only status)",
+                "Preflight live publishing services",
+                "Run with bounded retries and checkpoint recovery",
+                "Collect configured Instagram metrics",
+                "Send a privacy-safe failure notification",
+            },
+        },
+        "recovery.yml": {
+            "provider_steps": {
+                "Apply database migrations (read-only status)",
+                "Preflight live publishing services",
+                "Resume one eligible run",
+                "Send a privacy-safe failure notification",
+            },
+        },
+        "preflight.yml": {
+            "provider_steps": {
+                "Check live PostgreSQL, Supabase Storage and Meta account (read-only)",
+                "Send a privacy-safe failure notification",
+            },
+        },
+        "cloudflare-deploy.yml": {
+            "provider_steps": {
+                "Validate Cloudflare credentials",
+                "Deploy daily dispatch worker",
+                "Deploy private admin dashboard",
+                "Send a privacy-safe failure notification",
+            },
+        },
+    }
+    for filename, spec in workflow_specs.items():
+        path = ROOT / ".github/workflows" / filename
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        # Provider credentials must never be inherited by every action and shell step.
+        for value in workflow.get("env", {}).values():
+            assert "secrets." not in str(value)
+        for job in workflow.get("jobs", {}).values():
+            for value in job.get("env", {}).values():
+                assert "secrets." not in str(value)
+            steps = job["steps"]
+            allowed_secret_steps = spec["provider_steps"]
+            for step in steps:
+                secret_values = [
+                    value for value in step.get("env", {}).values()
+                    if "secrets." in str(value)
+                ]
+                if secret_values:
+                    assert step.get("name") in allowed_secret_steps
+                if step.get("name", "").lower().startswith(("install", "set up", "checkout")):
+                    assert not secret_values
+        assert spec["provider_steps"].issubset({step.get("name") for job in workflow["jobs"].values() for step in job["steps"]})
+
+    # Enforce the no-inherited-secrets rule for every workflow, not only the
+    # workflows which have additional provider-specific scope assertions.
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        for value in workflow.get("env", {}).values():
+            assert "secrets." not in str(value), path.name
+        for job_name, job in workflow.get("jobs", {}).items():
+            for value in job.get("env", {}).values():
+                assert "secrets." not in str(value), f"{path.name}:{job_name}"
+
+def test_readme_tables_do_not_contain_escaped_newline_text():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "\\n" not in readme
+    assert "| `SUPABASE_SERVICE_ROLE_KEY` |" in readme
+    assert "| `BACKUP_ENCRYPTION_PASSPHRASE` |" in readme
+
+
+
+def test_github_workflows_use_node24_compatible_action_majors():
+    workflow_dir = ROOT / ".github/workflows"
+    for path in sorted(workflow_dir.glob("*.yml")):
+        content = path.read_text(encoding="utf-8")
+        assert "actions/checkout@v4" not in content, path.name
+        assert "actions/setup-python@v5" not in content, path.name
+        assert "actions/setup-node@v4" not in content, path.name
+
+
+
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
     for path in [
         ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml",
@@ -88,6 +172,13 @@ def test_database_backup_workflow_encrypts_before_private_upload():
     assert "truth-trail-private-backups" in workflow_text
     assert "BACKUP_ENCRYPTION_PASSPHRASE" in workflow_text
     assert "x-upsert: true" in script
+    assert "MAX_ENCRYPTED_BYTES=$((500 * 1024 * 1024))" in script
+    assert "--output \"$TMP_DIR/verified.dump\" --decrypt" in script
+    assert "pg_restore --list \"$TMP_DIR/verified.dump\" >/dev/null" in script
+    assert script.index("pg_restore --list \"$TMP_DIR/verified.dump\"") < script.index("OLD_STATUS=")
+    assert script.index("unset SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL") < script.index("pg_dump --format=custom")
+    assert 'BASE_URL="${SUPABASE_BASE_URL}/storage/v1/object"' in script
+    assert script.index("unset PGPASSWORD PGHOST PGPORT PGUSER PGDATABASE PGSSLMODE PGCONNECT_TIMEOUT") < script.index("gpg --batch")
     assert 'python - <<\'PY\' > "$TMP_DIR/pg.env"' in script
     assert 'source "$TMP_DIR/pg.env"' in script
     assert "permissions:" in workflow_text and "contents: read" in workflow_text
@@ -206,3 +297,44 @@ def test_manual_live_preflight_is_read_only_and_forces_dry_run():
     assert "truth-trail preflight --remote" in commands
     assert "media_publish" not in commands
     assert "truth-trail run" not in commands
+
+
+
+def test_database_migration_workflow_is_manual_and_requires_confirmation():
+    workflow_path = ROOT / ".github/workflows/database-migrate.yml"
+    workflow = yaml.load(workflow_path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    assert "workflow_dispatch" in workflow["on"]
+    assert workflow["permissions"]["contents"] == "read"
+    assert workflow["jobs"]["migrate"]["if"] == "${{ github.ref == 'refs/heads/main' }}"
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["confirm_apply"]["default"] == "false"
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["backup_verified"]["default"] == "false"
+    steps = workflow["jobs"]["migrate"]["steps"]
+    names = [step["name"] for step in steps]
+    assert names.index("Read migration status (no database writes)") < names.index("Apply pending migrations")
+    apply_step = next(step for step in steps if step["name"] == "Apply pending migrations")
+    assert "inputs.confirm_apply" in apply_step["if"]
+    assert "inputs.backup_verified" in apply_step["if"]
+    assert apply_step["run"] == "truth-trail migrate --apply"
+    assert apply_step["env"]["MIGRATION_APPLY_APPROVED"] == "true"
+    assert "DATABASE_URL" in apply_step["env"]
+    validation_step = next(step for step in steps if step["name"] == "Validate secure PostgreSQL configuration")
+    status_step = next(step for step in steps if step["name"] == "Read migration status (no database writes)")
+    assert "DATABASE_URL" in validation_step["env"]
+    assert "DATABASE_URL" in status_step["env"]
+    assert "DATABASE_URL" not in workflow["jobs"]["migrate"]["env"]
+    guard_step = next(step for step in steps if step["name"] == "Require backup verification acknowledgement")
+    assert "backup_verified" in guard_step["env"]["BACKUP_VERIFIED"]
+    checkout_step = next(step for step in steps if step["name"] == "Checkout main")
+    assert checkout_step["with"]["ref"] == "main"
+    verify_step = next(step for step in steps if step["name"] == "Verify the current encrypted backup before applying")
+    assert "inputs.confirm_apply" in verify_step["if"]
+    assert "inputs.backup_verified" in verify_step["if"]
+    assert verify_step["run"] == "python scripts/backup_tool.py verify"
+    assert "SUPABASE_SERVICE_ROLE_KEY" in verify_step["env"]
+    assert "BACKUP_ENCRYPTION_PASSPHRASE" in verify_step["env"]
+    assert "DATABASE_URL" not in verify_step["env"]
+    assert "SUPABASE_SERVICE_ROLE_KEY" not in workflow["jobs"]["migrate"]["env"]
+    install_step = next(step for step in steps if step["name"] == "Install PostgreSQL backup verification tools")
+    assert steps.index(install_step) < steps.index(verify_step) < steps.index(apply_step)
+    workflow_text = workflow_path.read_text(encoding="utf-8")
+    assert "sslmode" in workflow_text

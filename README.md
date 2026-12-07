@@ -2,7 +2,7 @@
 
 سامانه ماژولار تولید محتوای آموزشی درباره امنیت دیجیتال و پیشگیری از کلاهبرداری اینترنتی؛ طراحی‌شده برای اجرای Serverless با GitHub Actions، Cloudflare Workers و PostgreSQL/Supabase، بدون نیاز به VPS.
 
-> وضعیت فعلی: کد برنامه، Migration دیتابیس، تست‌ها و GitHub Actions در مخزن عمومی ثبت شده‌اند. آخرین CI سبز است: ۱۶۰ تست Python با PostgreSQL 16، شانزده تست Cloudflare Worker، بررسی نحو Bash برای همه اسکریپت‌های Workflow، Lint، Compile و اسکن مخزن موفق شده‌اند؛ پوشش Python برابر ۷۲٪ و ممیزی وابستگی‌ها نیز موفق است. اجرای واقعی هنوز به ایجاد پروژه Supabase، ثبت Secrets، استقرار Cloudflare Worker و اتصال مجاز حساب حرفه‌ای Meta نیاز دارد. پیش‌فرض انتشار خاموش است.
+> وضعیت فعلی: مسیر جایگزین Supabase و کنترل‌های محدودسازی دسترسی اسرار، RLS جدول تاریخچه Migration، پالایش اطلاعات تماس/نشانی در RSS و اعتبارسنجی ایمن Backup پیش از چرخش Snapshot در شاخه `development` پیاده‌سازی و اعتبارسنجی شده‌اند؛ تست Dry Run نیز تولید پیش‌نویس فارسی/انگلیسی و پنج اسلاید آفلاین را تأیید می‌کند: ۱۸۰ تست Python با PostgreSQL 16 (بدون Skip)، پوشش ۷۴٪، شانزده تست Cloudflare Worker، Lint، Compile، اعتبارسنجی Workflowها، اسکن مخزن و ممیزی وابستگی‌ها موفق‌اند. پروژه Supabase طبق اعلام مدیر ساخته شده و در منطقه West EU (Ireland) قرار دارد؛ اما GitHub Secrets، Bucketها و اجرای Migration روی دیتابیس واقعی هنوز تأیید نشده‌اند. تغییرات در [Pull Request شماره ۵](https://github.com/moeinmehrabanstarboy/instagram-automation/pull/5) منتظر بازبینی هستند و `main` بدون تغییر مانده است. انتشار واقعی همچنان خاموش است.
 
 ## اصول محصول
 
@@ -70,12 +70,23 @@ python scripts/validate_public_repo.py
 ## راه‌اندازی Supabase
 
 1. یک پروژه رایگان Supabase ایجاد کن؛ دیتابیس PostgreSQL آماده است.
-2. از بخش Storage یک Bucket عمومی با نام `truth-trail-media` بساز. این Bucket فقط برای تصاویر نهایی عمومی است؛ فایل‌های مدرک، شکایت یا داده‌های قربانی را هرگز در آن قرار نده.
+2. از بخش Storage دو Bucket بساز: `truth-trail-media` به‌صورت Public فقط برای تصاویر نهایی پالایش‌شده؛ و `truth-trail-private-backups` به‌صورت Private فقط برای Backup رمزگذاری‌شده. فایل مدرک، شکایت، RSS خام یا اطلاعات قربانی را هرگز در Bucket عمومی قرار نده.
 3. در GitHub Secret با نام `DATABASE_URL`، رشته اتصال PostgreSQL با SSL قرار بده. برای GitHub Actions از اتصال Pooler مناسب محیط CI استفاده کن.
 4. مقادیر `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY` را فقط در GitHub Secrets قرار بده. Service Role Key هرگز نباید در کد مرورگر یا فایل عمومی باشد.
-5. اجرا کن: `truth-trail migrate`.
+5. فرمان `truth-trail migrate` به‌صورت پیش‌فرض فقط وضعیت Migrationها را می‌خواند (`--check`). برای اعمال واقعی از Workflow دستی **Apply versioned PostgreSQL migrations** استفاده کن؛ Workflow فقط روی `main` اجرا می‌شود، Backup را واقعاً اعتبارسنجی می‌کند و برای اعمال به `confirm_apply=true` و `backup_verified=true` نیاز دارد. گزینه `--apply` در CLI خارج از همین محیط GitHub Actions رد می‌شود. جزئیات در [`docs/database-migrations.md`](docs/database-migrations.md) آمده است.
 
 RLS برای جداول اپلیکیشن فعال است و در این نسخه هیچ Policy عمومی برای anon/authenticated تعریف نشده است. دسترسی Backend از محیط امن سرور/CI انجام می‌شود. داشبورد عمومی نباید Service Role Key را به مرورگر ارسال کند.
+
+## Migrationهای نسخه‌بندی‌شده
+
+تغییر Schema فقط با فایل‌های جدید `migrations/NNN_description.sql` انجام می‌شود. Runner برای هر نسخه SHA-256 ثبت می‌کند، با قفل تراکنشی PostgreSQL از اجرای هم‌زمان جلوگیری می‌کند و فایل Migration اعمال‌شده را در صورت تغییر رد می‌کند.
+
+- بررسی فقط‌خواندنی (پیش‌فرض فرمان هم همین است): `truth-trail migrate --check`
+- `truth-trail migrate --apply` خارج از Workflow تأییدشده GitHub Actions روی `main` اجرا نمی‌شود.
+- اجرای کنترل‌شده: GitHub Actions → **Apply versioned PostgreSQL migrations**؛ هر دو گزینه `confirm_apply` و `backup_verified` به‌صورت پیش‌فرض خاموش‌اند؛ Workflow فقط روی `main` اجرا می‌شود و قبل از اعمال، Backup را واقعاً اعتبارسنجی می‌کند.
+- برای ظاهرشدن Workflow دستی، ابتدا باید Pull Request شاخه توسعه بازبینی و پس از تأیید روی شاخه پیش‌فرض ادغام شده باشد.
+
+جزئیات: [راهنمای Migration دیتابیس](docs/database-migrations.md).
 
 ## راه‌اندازی GitHub
 
@@ -92,7 +103,8 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 | `DATABASE_URL` | اتصال SSL دیتابیس PostgreSQL |
 | `GEMINI_API_KEY` | اختیاری؛ بدون آن تولیدکننده آموزشی محلی فعال می‌شود و انتشار آموزشی همچنان ممکن است |
 | `SUPABASE_URL` | نشانی پروژه Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | کلید محرمانه برای آپلود فایل |
+| `SUPABASE_SERVICE_ROLE_KEY` | کلید محرمانه برای عملیات سروری Supabase و Backup؛ فقط در GitHub Secrets و Worker Secrets |
+| `BACKUP_ENCRYPTION_PASSPHRASE` | عبارت عبور تصادفی حداقل ۳۲ نویسه برای رمزگذاری Backup؛ فقط در GitHub Secrets |
 | `INSTAGRAM_USER_ID` | شناسه حساب Instagram Professional |
 | `INSTAGRAM_ACCESS_TOKEN` | توکن دسترسی رسمی Meta |
 | `NOTIFICATION_WEBHOOK_URL` | اختیاری؛ HTTPS webhook برای اعلان شکست Workflowها، فقط فراداده عملیاتی و بدون متن محتوا/کلیدها |
@@ -103,6 +115,7 @@ RLS برای جداول اپلیکیشن فعال است و در این نسخه
 |---|---|
 | `GEMINI_MODEL` | شناسه مدل فعال در پروژه Gemini؛ پیش‌فرض در کد `gemini-2.5-flash` است و باید در زمان راه‌اندازی بررسی شود |
 | `SUPABASE_MEDIA_BUCKET` | `truth-trail-media` |
+| `SUPABASE_BACKUP_BUCKET` | `truth-trail-private-backups` |
 | `META_GRAPH_API_VERSION` | نسخه Graph API پشتیبانی‌شده در برنامه Meta |
 | `RSS_FEEDS` | فهرست URL فیدهای معتبر HTTPS با جداکننده ویرگول |
 | `PUBLISH_ENABLED` | تا پایان تست فقط `false`؛ پس از آماده‌شدن اتصال `true` |

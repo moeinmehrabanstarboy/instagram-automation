@@ -18,11 +18,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install PostgreSQL tools
@@ -95,6 +95,11 @@ jobs:
           printf 'header = "Authorization: Bearer %s"\nheader = "apikey: %s"\n' \
             "$SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_SERVICE_ROLE_KEY" > "$TMP_DIR/curl.conf"
           chmod 600 "$TMP_DIR/curl.conf"
+          # Keep the project URL in a non-exported shell variable for the later curl
+          # commands; provider credentials must not flow into pg_dump or GPG.
+          SUPABASE_BASE_URL="${SUPABASE_URL%/}"
+          export -n SUPABASE_BASE_URL
+          unset SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL
           # Parse the PostgreSQL URL into libpq environment variables so its password
           # is not passed as a pg_dump command-line argument.
           python - <<'PY' > "$TMP_DIR/pg.env"
@@ -129,15 +134,31 @@ jobs:
           pg_dump --format=custom --no-owner --no-acl \
             --host "$PGHOST" --port "$PGPORT" --username "$PGUSER" --dbname "$PGDATABASE" \
             --file "$TMP_DIR/database.dump"
-          unset PGPASSWORD
+          unset PGPASSWORD PGHOST PGPORT PGUSER PGDATABASE PGSSLMODE PGCONNECT_TIMEOUT
           gpg --batch --yes --pinentry-mode loopback --passphrase-file "$TMP_DIR/passphrase" \
             --symmetric --cipher-algo AES256 --output "$TMP_DIR/database.dump.gpg" "$TMP_DIR/database.dump"
+
+          # Match backup_tool.py's verifier limit before this snapshot can replace
+          # latest.json or trigger cleanup of the previous known-good snapshot.
+          MAX_ENCRYPTED_BYTES=$((500 * 1024 * 1024))
+          ENCRYPTED_BYTES="$(stat -c '%s' "$TMP_DIR/database.dump.gpg")"
+          if [ "$ENCRYPTED_BYTES" -le 0 ] || [ "$ENCRYPTED_BYTES" -gt "$MAX_ENCRYPTED_BYTES" ]; then
+            echo "Encrypted backup is outside the supported 500 MiB verification limit; keeping the previous snapshot."
+            exit 1
+          fi
+
+          # Verify the just-created encrypted archive locally before uploading it.
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$TMP_DIR/passphrase" \
+            --output "$TMP_DIR/verified.dump" --decrypt "$TMP_DIR/database.dump.gpg"
+          pg_restore --list "$TMP_DIR/verified.dump" >/dev/null
+          rm -f "$TMP_DIR/verified.dump" "$TMP_DIR/database.dump"
           sha256sum "$TMP_DIR/database.dump.gpg" > "$TMP_DIR/database.dump.gpg.sha256"
           SNAPSHOT_ID="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           ENCRYPTED_OBJECT="snapshots/backup-$SNAPSHOT_ID.dump.gpg"
           CHECKSUM_OBJECT="$ENCRYPTED_OBJECT.sha256"
           export ENCRYPTED_OBJECT CHECKSUM_OBJECT
-          BASE_URL="${SUPABASE_URL%/}/storage/v1/object"
+          BASE_URL="${SUPABASE_BASE_URL}/storage/v1/object"
+          unset SUPABASE_BASE_URL
 
           # Preserve the old manifest first. The new backup is immutable and is
           # made current only after both data and checksum uploads succeed.

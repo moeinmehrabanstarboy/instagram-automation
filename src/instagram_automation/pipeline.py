@@ -29,7 +29,8 @@ from instagram_automation.verification import verify_sources
 
 log = logging.getLogger("truth_trail")
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "migrations" / "001_initial_schema.sql"
+
+MIGRATIONS_DIR = ROOT / "migrations"
 ARTIFACT_ROOT = ROOT / ".artifacts"
 
 
