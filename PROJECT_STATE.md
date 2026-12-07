@@ -68,7 +68,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - AI provider: `not_created`
 - Instagram account: `not_created`
 - Cost policy: `zero`
-No external project, access token, application, Worker deployment or live publishing connection has been created here.
+No Cloudflare project, access token, application, Worker deployment or live publishing connection has been created here. Supabase is provisioned as documented above.
 
 ## Security and operational guardrails
 - `PUBLISH_ENABLED=false` and `DRY_RUN=true` remain the defaults.
