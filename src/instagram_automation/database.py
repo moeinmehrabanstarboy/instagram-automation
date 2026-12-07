@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from instagram_automation.models import ContentPackage, SourceItem
+from instagram_automation.migrations import apply_migrations, migration_status as get_migration_status
 
 
 class DatabaseError(RuntimeError):
@@ -45,10 +46,11 @@ class PostgresStore:
             (action, entity_type, entity_id, json.dumps(metadata or {}, ensure_ascii=False)),
         )
 
-    def migrate(self, migration_path: Path) -> None:
-        sql = migration_path.read_text(encoding="utf-8")
-        with self.connection() as conn:
-            conn.execute(sql)
+    def migrate(self, migration_path: Path) -> dict[str, Any]:
+        return apply_migrations(self.connection, migration_path)
+
+    def migration_status(self, migration_path: Path) -> dict[str, Any]:
+        return get_migration_status(self.connection, migration_path)
 
     def ping(self) -> bool:
         """Verify database connectivity without returning connection details."""
