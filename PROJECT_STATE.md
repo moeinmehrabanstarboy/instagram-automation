@@ -1,6 +1,6 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## Mission
 Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
@@ -8,7 +8,8 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 ## Repository and execution target
 - Repository: https://github.com/moeinmehrabanstarboy/instagram-automation
 - Visibility: Public
-- Active branch and default execution target: `main`
+- Active development branch: `development` (created from the verified `main` baseline `b7b2001873b2d17f11ca048d100a6b99d51b30aa`).
+- `main` remains the default scheduled execution branch and was not modified by the migration-runner work; merge only after review/approval.
 - Work on this repository is separate from Lenya.
 - Recovered source ZIP was uploaded and successfully imported. The one-time import workflow was deleted after success.
 - Imported source commit: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
@@ -36,7 +37,11 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Upgraded Pillow from `12.3.0` to `13.0.0` because GitHub's audit reported vulnerabilities in the former version.
 - Latest observed security audit after Pillow fix: PASS (dependency audit and public repository secret scan).
 - Fixed Ruff lint findings in the source/test files. Fresh full CI result remains the final gate.
-- Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase exists.
+- Fixed database backup shell step so the generated PostgreSQL environment variables are written to the restricted temporary file before sourcing. Live backup execution remains unverified until Supabase secrets and private bucket are configured.
+- Added `src/instagram_automation/migrations.py`: ordered version discovery, SHA-256 integrity checks, transaction-scoped PostgreSQL advisory lock, transactional execution and append-only migration history.
+- Added read-only `truth-trail migrate --check` and changed the default migration target to the ordered `migrations/` directory; migration re-runs are no-ops and changed/missing applied files stop safely.
+- Added manual GitHub Actions workflow `database-migrate.yml`; default is check-only and actual application requires the explicit `confirm_apply=true` input. It validates `DATABASE_URL` TLS and uses read-only repository permissions.
+- Added migration ordering/filename tests, PostgreSQL integration assertions for history/idempotency/checksum drift, migration workflow policy tests and `docs/database-migrations.md`.
 
 ## Test status
 ### Previously completed local archive checks
@@ -45,9 +50,10 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Python compile, JavaScript syntax and heuristic public repository scanner: passed.
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
-### Latest verified GitHub Actions run (2026-12-06)
-- Latest verified main commit: `a72ad4e05315d805d4270a73057bd37678399fa0`.
-- CI run `47686547505`: PASS.
+### Verified `main` baseline (2026-12-06)
+- Latest main baseline commit: `b7b2001873b2d17f11ca048d100a6b99d51b30aa`.
+- CI run `47686675285`: PASS. Dependency security audit run `47686675184`: PASS.
+- Earlier full report on its parent baseline commit `a72ad4e05315d805d4270a73057bd37678399fa0`, run `47686547505`: PASS.
 - Python test suite: **160 passed, 0 failed, 0 skipped**.
 - PostgreSQL 16 service was connected in the same CI job; database/integration tests ran and passed.
 - Coverage: **72%**.
@@ -61,7 +67,8 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Earlier failed/cancelled runs are historical and superseded by these verified runs.
 
 ## External provider readiness (last owner-reported state)
-- Supabase: `not_created`
+- Supabase project: `created` (owner-reported); region `West EU (Ireland)`; dashboard access confirmed. GitHub connection secrets, Storage buckets and live database connection are not yet independently verified.
+- Direct ChatGPT-to-Supabase authentication: currently blocked by `Access from your region is restricted`; development uses GitHub Actions and versioned SQL migrations instead.
 - Cloudflare: `account_only`
 - AI provider: `not_created`
 - Instagram account: `not_created`
@@ -78,9 +85,9 @@ No external project, access token, application, Worker deployment or live publis
 - Never send private victim evidence or identifying case data to an AI provider whose data handling is not approved.
 
 ## Remaining work
-1. Obtain a green CI run on the latest `main` commit: lint, compile, tests with PostgreSQL, Node Worker tests and repository scanner.
-2. Complete a source-level security review and check the SQL migration, concurrency, retry/idempotency and backup/restore paths.
-3. Configure Supabase free-tier project, private backup bucket and public final-media bucket; store secrets privately and run migration.
+1. Obtain a green CI run on the latest `development` commit and review any failed job before proceeding.
+2. Review migration adoption behavior for an already-initialized database and verify the migration workflow against a fresh PostgreSQL 16 test database (CI covers the test database; live Supabase remains separate).
+3. Configure GitHub `DATABASE_URL` Secret securely, create the private backup and public final-media buckets, verify a backup, then run the migration workflow in check-only mode before any confirmed apply.
 4. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
 5. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
 6. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
