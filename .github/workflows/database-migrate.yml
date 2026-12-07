@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      backup_verified:
+        description: "Confirm that a current database backup exists and its verification workflow passed."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -74,8 +79,23 @@ jobs:
       - name: Read migration status (no database writes)
         run: truth-trail migrate --check
 
-      - name: Apply pending migrations
+      - name: Require main branch and verified backup acknowledgement
         if: ${{ inputs.confirm_apply }}
+        env:
+          BACKUP_VERIFIED: ${{ inputs.backup_verified }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Applying migrations is permitted only from the default main branch."
+            exit 1
+          fi
+          if [ "$BACKUP_VERIFIED" != "true" ]; then
+            echo "Verify the current database backup and set backup_verified=true before applying."
+            exit 1
+          fi
+
+      - name: Apply pending migrations
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
         run: truth-trail migrate
 
       - name: Confirm check-only run
