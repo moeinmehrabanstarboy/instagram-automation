@@ -58,3 +58,11 @@ def test_checksum_is_stable_across_windows_and_unix_line_endings(tmp_path: Path)
     windows_migration = discover_migrations(windows_dir)[0]
     assert unix_migration.checksum == windows_migration.checksum
     assert unix_migration.sql == windows_migration.sql
+
+
+
+def test_applied_migration_missing_from_checkout_is_rejected():
+    migrations = [Migration("001", "001_initial.sql", "a" * 64, "SELECT 1;")]
+    history = {"002": ("002_removed.sql", "b" * 64)}
+    with pytest.raises(MigrationError, match="missing from this checkout"):
+        _pending(migrations, history)
