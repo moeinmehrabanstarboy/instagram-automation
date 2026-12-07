@@ -37,6 +37,54 @@ def test_content_workflow_runs_only_from_schedule_or_manual_dispatch():
     assert workflow["jobs"]["run-content-pipeline"]["steps"][0]["with"]["ref"] == "main"
 
 
+def test_publishing_workflows_scope_secrets_to_required_steps():
+    workflow_specs = {
+        "content-pipeline.yml": {
+            "provider_steps": {
+                "Apply database migrations (read-only status)",
+                "Preflight live publishing services",
+                "Run with bounded retries and checkpoint recovery",
+                "Collect configured Instagram metrics",
+                "Send a privacy-safe failure notification",
+            },
+        },
+        "recovery.yml": {
+            "provider_steps": {
+                "Apply database migrations (read-only status)",
+                "Preflight live publishing services",
+                "Resume one eligible run",
+                "Send a privacy-safe failure notification",
+            },
+        },
+        "preflight.yml": {
+            "provider_steps": {
+                "Check live PostgreSQL, Supabase Storage and Meta account (read-only)",
+                "Send a privacy-safe failure notification",
+            },
+        },
+    }
+    for filename, spec in workflow_specs.items():
+        path = ROOT / ".github/workflows" / filename
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        # Provider credentials must never be inherited by every action and shell step.
+        for value in workflow.get("env", {}).values():
+            assert "secrets." not in str(value)
+        for job in workflow.get("jobs", {}).values():
+            for value in job.get("env", {}).values():
+                assert "secrets." not in str(value)
+            steps = job["steps"]
+            allowed_secret_steps = spec["provider_steps"]
+            for step in steps:
+                secret_values = [
+                    value for value in step.get("env", {}).values()
+                    if "secrets." in str(value)
+                ]
+                if secret_values:
+                    assert step.get("name") in allowed_secret_steps
+                if step.get("name", "").lower().startswith(("install", "set up", "checkout")):
+                    assert not secret_values
+        assert spec["provider_steps"].issubset({step.get("name") for job in workflow["jobs"].values() for step in job["steps"]})
+
 def test_cloudflare_workers_have_valid_toml_and_daily_schedule():
     for path in [
         ROOT / "cloudflare/workers/daily-dispatch/wrangler.toml",
