@@ -14,8 +14,9 @@ pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="TEST_DATABASE_URL is n
 
 def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     store = PostgresStore(DATABASE_URL or "")
-    migration = Path(__file__).resolve().parents[1] / "migrations" / "001_initial_schema.sql"
-    initial_status = store.migration_status(migration)
+    migrations_dir = Path(__file__).resolve().parents[1] / "migrations"
+    migration_file = migrations_dir / "001_initial_schema.sql"
+    initial_status = store.migration_status(migrations_dir)
     assert initial_status == {
         "applied": 0,
         "pending": [{"version": "001", "name": "001_initial_schema.sql"}],
@@ -27,9 +28,9 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
         ).fetchone()["table_name"]
         assert table is None
 
-    store.migrate(migration)
-    store.migrate(migration)  # Re-running an applied migration must be a no-op.
-    assert store.migration_status(migration) == {"applied": 1, "pending": [], "up_to_date": True}
+    store.migrate(migrations_dir)
+    store.migrate(migrations_dir)  # Re-running an applied migration must be a no-op.
+    assert store.migration_status(migrations_dir) == {"applied": 1, "pending": [], "up_to_date": True}
     with store.connection() as conn:
         recorded = conn.execute(
             "SELECT version,name,checksum FROM schema_migrations"
@@ -39,7 +40,7 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     assert recorded[0]["name"] == "001_initial_schema.sql"
     assert len(recorded[0]["checksum"]) == 64
 
-    changed_copy = migration.read_text(encoding="utf-8") + "\n-- changed after application\n"
+    changed_copy = migration_file.read_text(encoding="utf-8") + "\n-- changed after application\n"
     changed_migration = tmp_path / "001_initial_schema.sql"
     changed_migration.write_text(changed_copy, encoding="utf-8")
     with pytest.raises(MigrationError, match="differs from the checked-in file"):
