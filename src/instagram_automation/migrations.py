@@ -79,18 +79,32 @@ def _read_history(connection: Any) -> dict[str, tuple[str, str]]:
 
 def _pending(migrations: list[Migration], history: dict[str, tuple[str, str]]) -> list[Migration]:
     local = {item.version: item for item in migrations}
-    for version, (name, checksum) in history.items():
-        migration = local.get(version)
-        if migration is None:
+    for version, (name, _checksum) in history.items():
+        if version not in local:
             raise MigrationError(
                 f"Database contains migration {version} ({name}) missing from this checkout"
             )
+
+    pending: list[Migration] = []
+    first_pending_seen = False
+    for migration in migrations:
+        recorded = history.get(migration.version)
+        if recorded is None:
+            first_pending_seen = True
+            pending.append(migration)
+            continue
+        if first_pending_seen:
+            raise MigrationError(
+                "Database migration history is not a sequential prefix; "
+                f"version {migration.version} is applied after an earlier pending version"
+            )
+        name, checksum = recorded
         if migration.name != name or migration.checksum != checksum:
             raise MigrationError(
-                f"Applied migration {version} differs from the checked-in file; "
+                f"Applied migration {migration.version} differs from the checked-in file; "
                 "create a new migration instead of editing an applied migration"
             )
-    return [item for item in migrations if item.version not in history]
+    return pending
 
 
 def migration_status(
