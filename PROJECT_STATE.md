@@ -99,9 +99,9 @@ The Supabase project exists, but no provider access token, GitHub database Secre
 2. Configure the GitHub `DATABASE_URL` Secret securely, create the private backup and public final-media buckets, and verify a current backup.
 3. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
 4. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
-4. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
-5. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
-6. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
-7. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
+5. Configure a GitHub App with only required repository permissions and deploy both Cloudflare Workers.
+6. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
+7. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
+8. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
 
 Do not claim production readiness, autonomous posting, backup success or live integrations until their respective real-service checks succeed.
