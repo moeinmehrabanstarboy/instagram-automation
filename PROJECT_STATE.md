@@ -46,6 +46,10 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Narrowed Supabase, Meta, Gemini and Cloudflare credentials from Workflow/Job-level environments to only the individual preflight, execution, validation and deploy steps which require them; added repository-wide tests to prevent inherited secrets.
 - Upgraded `actions/checkout`, `actions/setup-python` and `actions/setup-node` to major version 7 throughout all nine workflows, removing the observed Node.js 20 deprecation warning; added a regression test against the old major versions.
 - Strengthened the offline pipeline smoke test to inspect generated Persian/English fallback captions, five rendered carousel assets and the manifest in Dry Run without publishing.
+- Extended RSS source sanitization to normalize Persian/Arabic-Indic numerals and redact phone numbers and physical address patterns before metadata is reused; parser and sanitizer tests cover these inputs.
+- Hardened `public.schema_migrations`: RLS is enabled and all privileges are revoked from `PUBLIC`, `anon` and `authenticated` (Supabase-specific roles are checked conditionally, preserving plain PostgreSQL CI compatibility); unit and PostgreSQL 16 integration tests verify access controls.
+- Hardened encrypted backup rotation: the encrypted snapshot must fit the verifier's 500 MiB limit, is decrypted and checked with `pg_restore --list` before upload/manifest replacement, and the previous snapshot is preserved on validation failure.
+- Scoped the Supabase project URL and Service Role key out of `pg_dump` and GPG subprocess environments; only upload `curl` requests read the restricted auth configuration file.
 
 ## Test status
 ### Previously completed local archive checks
@@ -55,16 +59,13 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
 ### Latest verified code checkpoint (2026-12-07)
-- Verified development head: `f285d44aa62528b2cb722db7c324ed8686f82611`.
-- Push CI run `47786801293`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Pull Request CI run `47786808995`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
-- Dependency security audit: Push `47786801252` and Pull Request `47786809056`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
-- Ruff lint: PASS; Python compile: PASS.
-- PostgreSQL 16 integration: PASS, including migration ordering, read-only status, atomic rollback, idempotency, checksum drift, RLS on the migration-history table and role-privilege checks.
-- CLI migration guard tests: PASS; default and legacy migration commands are read-only; actual apply requires the guarded main-branch workflow.
-- CRLF/LF checksum portability tests: PASS.
-- Both Cloudflare Worker syntax checks and all **16 Worker tests**: PASS.
-- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization and public-repository heuristic secret scan: PASS.
+- Verified development head: `9929e500f804824e8ef87dbef1344f4c65ea456a`.
+- Push CI run `47787437980`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Pull Request CI run `47787445786`: **PASS**; Python suite **180 passed, 0 failed, 0 skipped**; coverage **74%**.
+- Dependency security audit: Push `47787437809` and Pull Request `47787446146`: **PASS**; `pip-audit` reported no known vulnerabilities and the public-repository heuristic scan passed.
+- Ruff lint, Python compile, PostgreSQL 16 migration/integration, CLI apply guards, atomic rollback, idempotency, checksum drift, RLS/grant checks, and CRLF/LF portability: **PASS**.
+- Both Cloudflare Worker syntax checks and all **16 Worker tests**: **PASS**.
+- Workflow YAML/Bash validation, step-scoped secret policy, legacy Action-version regression, README table regression, RSS PII sanitization, backup size/decrypt/archive verification policy and public-repository heuristic secret scan: **PASS**.
 - Offline pipeline Dry Run produced bilingual fallback captions, five carousel assets and a valid manifest; no Instagram post was sent.
 - Actions use major version 7; no Node.js 20 deprecation warning was present in the exact-head CI log.
 - CI and dependency audit are green on `development`; PR #5 remains open and no changes were merged to `main`.
