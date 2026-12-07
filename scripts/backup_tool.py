@@ -212,7 +212,7 @@ def _database_connection_env(database_url: str) -> dict[str, str]:
 
 
 def _assert_empty_target(target_env: dict[str, str]) -> None:
-    """Refuse restore when any existing application table already contains rows."""
+    """Refuse restore when any application table already exists in the target."""
     application_tables = [
         "sources", "research_topics", "cases", "case_evidence", "content_items",
         "content_versions", "media_assets", "publishing_accounts", "publishing_queue",
@@ -223,15 +223,10 @@ def _assert_empty_target(target_env: dict[str, str]) -> None:
     sql = f"""DO $restore_guard$
 DECLARE
     table_name TEXT;
-    contains_rows BOOLEAN;
 BEGIN
     FOREACH table_name IN ARRAY ARRAY[{table_array}] LOOP
         IF to_regclass(format('%I.%I', 'public', table_name)) IS NOT NULL THEN
-            EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', 'public', table_name)
-                INTO contains_rows;
-            IF contains_rows THEN
-                RAISE EXCEPTION 'Restore target contains application data';
-            END IF;
+            RAISE EXCEPTION 'Restore target contains an existing application table';
         END IF;
     END LOOP;
 END
@@ -248,7 +243,7 @@ $restore_guard$;"""
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise BackupError("Could not verify that the restore target is empty") from exc
     if result.returncode != 0:
-        raise BackupError("Restore target is not empty or its emptiness could not be verified")
+        raise BackupError("Restore target already contains application tables or its emptiness could not be verified")
 
 
 def _decrypt_and_verify(encrypted: bytes, checksum_text: bytes, passphrase: str, workdir: Path) -> Path:
@@ -322,7 +317,7 @@ def run(mode: str) -> int:
             _assert_empty_target(target_env)
             restored = subprocess.run(
                 [
-                    "pg_restore", "--exit-on-error", "--no-owner", "--no-acl",
+                    "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-acl",
                     "--dbname", target_env["PGDATABASE"], str(dump_path),
                 ],
                 env=target_env,

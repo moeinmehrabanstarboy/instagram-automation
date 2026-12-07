@@ -8,6 +8,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from instagram_automation.migrations import apply_migrations
+from instagram_automation.migrations import migration_status as get_migration_status
 from instagram_automation.models import ContentPackage, SourceItem
 
 
@@ -45,10 +47,11 @@ class PostgresStore:
             (action, entity_type, entity_id, json.dumps(metadata or {}, ensure_ascii=False)),
         )
 
-    def migrate(self, migration_path: Path) -> None:
-        sql = migration_path.read_text(encoding="utf-8")
-        with self.connection() as conn:
-            conn.execute(sql)
+    def migrate(self, migration_path: Path) -> dict[str, Any]:
+        return apply_migrations(self.connection, migration_path)
+
+    def migration_status(self, migration_path: Path) -> dict[str, Any]:
+        return get_migration_status(self.connection, migration_path)
 
     def ping(self) -> bool:
         """Verify database connectivity without returning connection details."""
@@ -138,7 +141,7 @@ class PostgresStore:
         if isinstance(max_resume_count, bool) or not 1 <= max_resume_count <= 10:
             raise ValueError("max_resume_count must be between 1 and 10")
         with self.connection() as conn:
-            conn.execute(
+            row = conn.execute(
                 """INSERT INTO automation_runs(id, run_key, status, current_stage, max_resume_count)
                    VALUES (%s, %s, 'running', 'initializing', %s)
                    ON CONFLICT (id) DO UPDATE SET
@@ -148,9 +151,12 @@ class PostgresStore:
                      error_summary=NULL, updated_at=now()
                    WHERE automation_runs.status IN ('failed','paused')
                       OR (automation_runs.status='running'
-                          AND automation_runs.updated_at < now() - interval '10 minutes')""",
+                          AND automation_runs.updated_at < now() - interval '10 minutes')
+                   RETURNING id""",
                 (identifier, run_key, max_resume_count),
-            )
+            ).fetchone()
+            if row is None:
+                raise DatabaseError("Automation run is already active or has a terminal status")
             self._audit(conn, "automation.run_started", "automation_run", identifier)
         return identifier
 

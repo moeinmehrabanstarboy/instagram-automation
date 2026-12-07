@@ -19,6 +19,8 @@ python scripts/backup_tool.py verify
 
 The command downloads `latest.json`, validates its object names, fetches the two referenced private objects over HTTPS, verifies SHA-256, decrypts into a temporary directory with restrictive permissions, and checks the PostgreSQL custom archive table of contents. It does not print credentials or dump contents and removes the temporary files on exit.
 
+The scheduled creation workflow applies the same 500 MiB encrypted-file limit used by this verifier. Before it uploads a candidate or changes `latest.json`, it decrypts the new file locally and runs `pg_restore --list`. If the file is too large, cannot be decrypted, or is not a valid custom-format PostgreSQL archive, the workflow stops while leaving the previous `latest.json` pointer and snapshot pair untouched. The Supabase Service Role key and project URL are removed from the `pg_dump` and GPG subprocess environments; the upload step reads them only from a mode-600 temporary curl configuration.
+
 ## Restore into a newly created, empty PostgreSQL database
 
 **Do not restore over the live production database as a first recovery step.** Create a separate empty PostgreSQL database, preferably a separate Supabase project, and confirm the target is empty. Set the following additional variables:
@@ -41,3 +43,9 @@ Before downloading/decrypting the archive into the target, the tool checks every
 - The workflow maintains one current `latest.json` pointer and normally retains only the current encrypted snapshot pair. Cleanup can leave an older orphan pair if the Storage delete request fails; inspect bucket usage periodically. This is not point-in-time retention. For stronger recovery objectives, add a tested retention policy and periodic restore drills before relying on this for production.
 - Backups are encrypted before upload, but the Supabase service-role key and database URL remain highly sensitive secrets.
 - Do not upload decrypted dumps, private evidence, victim reports, or personal data into GitHub Actions artifacts.
+
+
+## Restore safety
+
+- Restore مقصد را در صورت وجود حتی یک جدول کاربردی قبلی رد می‌کند؛ صرف خالی‌بودن ردیف‌ها کافی نیست.
+- اجرای `pg_restore` با `--single-transaction` انجام می‌شود تا خطا باعث باقی‌ماندن Restore نیمه‌کاره نشود.

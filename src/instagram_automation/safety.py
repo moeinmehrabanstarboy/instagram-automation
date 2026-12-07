@@ -118,10 +118,14 @@ def evaluate_package(package: ContentPackage, require_sources: bool = False) -> 
 
 
 def sanitize_source_excerpt(value: str, limit: int = 1200) -> str:
+    # Normalize localized digits first so Persian/Arabic-Indic contact details
+    # are removed before any source metadata can be reused or persisted.
+    value = _normalize_digits(value)
     value = _URL.sub("[لینک حذف شد]", value)
     value = _PHONE.sub("[شماره حذف شد]", value)
     value = _EMAIL.sub("[ایمیل حذف شد]", value)
     value = _LONG_ID.sub("[شناسه حذف شد]", value)
     value = _IBAN.sub("[شناسه بانکی حذف شد]", value)
     value = _HANDLE.sub("[شناسه حساب حذف شد]", value)
+    value = _PHYSICAL_ADDRESS.sub("[نشانی حذف شد]", value)
     return value[:limit]

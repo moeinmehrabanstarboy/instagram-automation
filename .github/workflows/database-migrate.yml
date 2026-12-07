@@ -1,0 +1,124 @@
+name: Apply versioned PostgreSQL migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_apply:
+        description: "Set true only when you explicitly approve applying pending migrations to the configured database."
+        required: true
+        type: boolean
+        default: false
+      backup_verified:
+        description: "Acknowledge that the current encrypted backup must pass the live verification step before applying."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: truth-trail-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install migration runner
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Validate secure PostgreSQL configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "DATABASE_URL secret is not configured."
+            exit 1
+          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import parse_qs, urlsplit
+
+          value = urlsplit(os.environ["DATABASE_URL"])
+          query = parse_qs(value.query)
+          try:
+              port = value.port
+          except ValueError:
+              raise SystemExit("DATABASE_URL has an invalid port")
+          sslmodes = query.get("sslmode", [])
+          sslmode = sslmodes[0] if len(sslmodes) == 1 else ""
+          if (
+              value.scheme not in {"postgres", "postgresql"}
+              or not value.hostname
+              or not value.username
+              or not value.password
+              or not value.path.strip("/")
+              or (port is not None and not 1 <= port <= 65535)
+              or sslmode not in {"require", "verify-ca", "verify-full"}
+              or value.fragment
+          ):
+              raise SystemExit("DATABASE_URL must be a valid PostgreSQL URL with TLS required")
+          print("PostgreSQL connection configuration is valid; credentials were not displayed.")
+          PY
+
+      - name: Read migration status (no database writes)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: truth-trail migrate --check
+
+      - name: Require backup verification acknowledgement
+        if: ${{ inputs.confirm_apply }}
+        env:
+          BACKUP_VERIFIED: ${{ inputs.backup_verified }}
+        run: |
+          set -euo pipefail
+          if [ "$BACKUP_VERIFIED" != "true" ]; then
+            echo "Verify the current database backup and set backup_verified=true before applying."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL backup verification tools
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client gnupg
+
+      - name: Verify the current encrypted backup before applying
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_BACKUP_BUCKET: ${{ vars.SUPABASE_BACKUP_BUCKET || 'truth-trail-private-backups' }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: python scripts/backup_tool.py verify
+
+      - name: Apply pending migrations
+        if: ${{ inputs.confirm_apply && inputs.backup_verified }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MIGRATION_APPLY_APPROVED: "true"
+        run: truth-trail migrate --apply
+
+      - name: Confirm check-only run
+        if: ${{ !inputs.confirm_apply }}
+        run: echo "Check-only run completed. No migration changes were applied."

@@ -39,6 +39,19 @@ def test_source_excerpt_removes_contact_details():
     assert "user@example.com" not in output
 
 
+def test_source_excerpt_removes_persian_digit_phone_numbers():
+    output = sanitize_source_excerpt("برای تماس با ما ۰۹۱۲۳۴۵۶۷۸۹ تماس بگیرید")
+    assert "۰۹۱۲۳۴۵۶۷۸۹" not in output
+    assert "[شماره حذف شد]" in output
+
+
+def test_source_excerpt_removes_physical_addresses():
+    output = sanitize_source_excerpt("نشانی منزل: خیابان نمونه پلاک ۱۲، واحد ۳")
+    assert "خیابان نمونه" not in output
+    assert "پلاک 12" not in output
+    assert "[نشانی حذف شد]" in output
+
+
 def test_generated_publication_blocks_urls_and_social_handles():
     package = _fallback_package("آموزش امنیت دیجیتال", [])
     package.caption_fa += "\nبرای اطلاعات بیشتر به https://example.com مراجعه کنید"

@@ -5,21 +5,110 @@ from pathlib import Path
 import pytest
 
 from instagram_automation.database import DatabaseError, PostgresStore
+from instagram_automation.migrations import MigrationError
 from instagram_automation.models import ContentPackage
 
 DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="TEST_DATABASE_URL is not configured")
 
 
-def test_postgres_schema_checkpoints_and_content_persistence():
+def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     store = PostgresStore(DATABASE_URL or "")
-    migration = Path(__file__).resolve().parents[1] / "migrations" / "001_initial_schema.sql"
-    store.migrate(migration)
-    store.migrate(migration)  # Migration must be repeatable.
+    migrations_dir = Path(__file__).resolve().parents[1] / "migrations"
+    migration_file = migrations_dir / "001_initial_schema.sql"
+    initial_status = store.migration_status(migrations_dir)
+    assert initial_status == {
+        "applied": 0,
+        "pending": [{"version": "001", "name": "001_initial_schema.sql"}],
+        "up_to_date": False,
+    }
+    with store.connection() as conn:
+        table = conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"]
+        assert table is None
+
+    # Existing app tables without a recorded baseline must never be auto-adopted.
+    with store.connection() as conn:
+        conn.execute("CREATE TABLE sources (id INTEGER PRIMARY KEY)")
+        conn.execute("INSERT INTO sources(id) VALUES (7)")
+    with pytest.raises(MigrationError, match="refusing automatic baseline adoption"):
+        store.migration_status(migrations_dir)
+    with pytest.raises(MigrationError, match="refusing automatic baseline adoption"):
+        store.migrate(migrations_dir)
+    with store.connection() as conn:
+        assert conn.execute(
+            "SELECT id FROM sources"
+        ).fetchone()["id"] == 7
+        assert conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"] is None
+        conn.execute("DROP TABLE sources")
+
+    broken_dir = tmp_path / "broken-migrations"
+    broken_dir.mkdir()
+    (broken_dir / "001_create_probe.sql").write_text(
+        "CREATE TABLE migration_rollback_probe (id INTEGER);\n", encoding="utf-8"
+    )
+    (broken_dir / "002_invalid.sql").write_text("THIS IS NOT VALID SQL;\n", encoding="utf-8")
+    with pytest.raises(DatabaseError):
+        store.migrate(broken_dir)
+    with store.connection() as conn:
+        assert conn.execute(
+            "SELECT to_regclass('public.migration_rollback_probe') AS table_name"
+        ).fetchone()["table_name"] is None
+        assert conn.execute(
+            "SELECT to_regclass('public.schema_migrations') AS table_name"
+        ).fetchone()["table_name"] is None
+
+    store.migrate(migrations_dir)
+    store.migrate(migrations_dir)  # Re-running an applied migration must be a no-op.
+    assert store.migration_status(migrations_dir) == {"applied": 1, "pending": [], "up_to_date": True}
+    with store.connection() as conn:
+        recorded = conn.execute(
+            "SELECT version,name,checksum FROM schema_migrations"
+        ).fetchall()
+    assert len(recorded) == 1
+    assert recorded[0]["version"] == "001"
+    assert recorded[0]["name"] == "001_initial_schema.sql"
+    assert len(recorded[0]["checksum"]) == 64
+
+    changed_copy = migration_file.read_text(encoding="utf-8") + "\n-- changed after application\n"
+    changed_migration = tmp_path / "001_initial_schema.sql"
+    changed_migration.write_text(changed_copy, encoding="utf-8")
+    with pytest.raises(MigrationError, match="differs from the checked-in file"):
+        store.migrate(changed_migration)
+
+    with store.connection() as conn:
+        security = conn.execute(
+            """
+            SELECT c.relrowsecurity AS rls_enabled
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = 'schema_migrations'
+            """
+        ).fetchone()
+        assert security["rls_enabled"] is True
+        roles = conn.execute(
+            "SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')"
+        ).fetchall()
+        for role in roles:
+            for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                granted = conn.execute(
+                    "SELECT has_table_privilege(%s, 'public.schema_migrations', %s) AS granted",
+                    (role["rolname"], privilege),
+                ).fetchone()["granted"]
+                assert granted is False
 
     run_id = str(uuid.uuid4())
     store.begin_run(run_id)
     assert store.get_run_resume_count(run_id) == 0
+    with pytest.raises(DatabaseError, match="already active"):
+        store.begin_run(run_id)
+    assert store.get_run_resume_count(run_id) == 0
+    store.finish_run(run_id, "failed")
+    store.begin_run(run_id)
+    assert store.get_run_resume_count(run_id) == 1
     store.save_checkpoint(run_id, "discovery", "completed", {"topic": "safe topic"})
     assert store.checkpoint(run_id, "discovery") == {"topic": "safe topic"}
     topic_id = store.save_topic(run_id, "آموزش عمومی امنیت دیجیتال")

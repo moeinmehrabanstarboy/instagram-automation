@@ -30,6 +30,21 @@ def test_fallback_topics_rotate():
     assert sources == []
 
 
+def test_feed_parser_sanitizes_localized_contact_details_and_addresses():
+    body = """<?xml version='1.0'?><rss version='2.0'><channel>
+      <item><title>هشدار درباره نشانی منزل خیابان نمونه پلاک ۱۲</title>
+      <link>https://example.org/a</link>
+      <description>برای تماس ۰۹۱۲۳۴۵۶۷۸۹ و نشانی خیابان پنهان پلاک ۴۲ مراجعه کنید.</description></item>
+    </channel></rss>"""
+    items = parse_feed(body)
+    assert len(items) == 1
+    assert "خیابان نمونه" not in items[0].title
+    assert "خیابان پنهان" not in items[0].excerpt
+    assert "۰۹۱۲۳۴۵۶۷۸۹" not in items[0].excerpt
+    assert "[شماره حذف شد]" in items[0].excerpt
+    assert "[نشانی حذف شد]" in items[0].excerpt
+
+
 def test_atom_published_timestamp_is_normalized_to_utc():
     body = """<?xml version='1.0'?><feed xmlns='http://www.w3.org/2005/Atom'>
       <entry><title>Digital safety</title><link href='https://example.org/safety'/>
