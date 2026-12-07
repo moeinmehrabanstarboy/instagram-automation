@@ -77,6 +77,16 @@ python scripts/validate_public_repo.py
 
 RLS برای جداول اپلیکیشن فعال است و در این نسخه هیچ Policy عمومی برای anon/authenticated تعریف نشده است. دسترسی Backend از محیط امن سرور/CI انجام می‌شود. داشبورد عمومی نباید Service Role Key را به مرورگر ارسال کند.
 
+## Migrationهای نسخه‌بندی‌شده
+
+تغییر Schema فقط با فایل‌های جدید `migrations/NNN_description.sql` انجام می‌شود. Runner برای هر نسخه SHA-256 ثبت می‌کند، با قفل تراکنشی PostgreSQL از اجرای هم‌زمان جلوگیری می‌کند و فایل Migration اعمال‌شده را در صورت تغییر رد می‌کند.
+
+- بررسی فقط‌خواندنی: `truth-trail migrate --check`
+- اجرای کنترل‌شده: GitHub Actions → **Apply versioned PostgreSQL migrations**؛ گزینه `confirm_apply` به‌صورت پیش‌فرض خاموش است.
+- برای ظاهرشدن Workflow دستی، ابتدا باید Pull Request شاخه توسعه بازبینی و پس از تأیید روی شاخه پیش‌فرض ادغام شده باشد.
+
+جزئیات: [راهنمای Migration دیتابیس](docs/database-migrations.md).
+
 ## راه‌اندازی GitHub
 
 1. مخزن عمومی `moeinmehrabanstarboy/instagram-automation` از قبل ایجاد شده است؛ مطمئن شو شاخه پیش‌فرض آن `main` است.
