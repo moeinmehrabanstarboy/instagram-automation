@@ -145,7 +145,7 @@ def _secure_migration_history(connection: Any) -> None:
             IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
                 EXECUTE 'REVOKE ALL ON TABLE public.schema_migrations FROM authenticated';
             END IF;
-        END
+        END;
         $migration_history_security$;
         """
     )
