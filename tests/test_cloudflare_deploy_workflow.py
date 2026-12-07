@@ -37,6 +37,8 @@ def test_dashboard_validation_allows_meta_to_remain_unconfigured():
 def test_worker_deploy_steps_do_not_receive_application_secrets():
     source = WORKFLOW.read_text(encoding="utf-8")
     deploy_steps = source.split("      - name: Deploy daily dispatch worker", 1)[1]
-    deploy_steps = deploy_steps.split("      - name: Configure daily dispatcher runtime secrets", 1)[0]
+    deploy_steps = deploy_steps.split(
+        "      - name: Configure daily dispatcher runtime secrets", 1
+    )[0]
     assert "SUPABASE_SERVICE_ROLE_KEY" not in deploy_steps
     assert "INSTAGRAM_ACCESS_TOKEN" not in deploy_steps
