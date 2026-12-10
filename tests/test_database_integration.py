@@ -19,7 +19,7 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     initial_status = store.migration_status(migrations_dir)
     assert initial_status == {
         "applied": 0,
-        "pending": [{"version": "001", "name": "001_initial_schema.sql"}],
+        "pending": [\n            {"version": "001", "name": "001_initial_schema.sql"},\n            {"version": "002", "name": "002_index_foreign_keys.sql"},\n        ],
         "up_to_date": False,
     }
     with store.connection() as conn:
@@ -63,14 +63,14 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
 
     store.migrate(migrations_dir)
     store.migrate(migrations_dir)  # Re-running an applied migration must be a no-op.
-    assert store.migration_status(migrations_dir) == {"applied": 1, "pending": [], "up_to_date": True}
+    assert store.migration_status(migrations_dir) == {"applied": 2, "pending": [], "up_to_date": True}
     with store.connection() as conn:
         recorded = conn.execute(
             "SELECT version,name,checksum FROM schema_migrations"
         ).fetchall()
-    assert len(recorded) == 1
+    assert len(recorded) == 2
     assert recorded[0]["version"] == "001"
-    assert recorded[0]["name"] == "001_initial_schema.sql"
+    assert recorded[0]["name"] == "001_initial_schema.sql"\n    assert recorded[1]["version"] == "002"\n    assert recorded[1]["name"] == "002_index_foreign_keys.sql"
     assert len(recorded[0]["checksum"]) == 64
 
     changed_copy = migration_file.read_text(encoding="utf-8") + "\n-- changed after application\n"
