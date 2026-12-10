@@ -19,7 +19,9 @@ def test_postgres_schema_checkpoints_and_content_persistence(tmp_path: Path):
     initial_status = store.migration_status(migrations_dir)
     assert initial_status == {
         "applied": 0,
-        "pending": [\n            {"version": "001", "name": "001_initial_schema.sql"},\n            {"version": "002", "name": "002_index_foreign_keys.sql"},
+        "pending": [
+            {"version": "001", "name": "001_initial_schema.sql"},
+            {"version": "002", "name": "002_index_foreign_keys.sql"},
         ],
         "up_to_date": False,
     }
