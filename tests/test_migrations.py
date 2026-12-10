@@ -28,10 +28,9 @@ def test_discover_migrations_rejects_unversioned_sql(tmp_path: Path):
 
 
 def test_discover_migrations_rejects_empty_file(tmp_path: Path):
-    (tmp_path / "001_empty.sql").write_text("  \n", encoding="utf-8")
+    (tmp_path / "001_empty.sql").write_text("  \\n", encoding="utf-8")
     with pytest.raises(MigrationError, match="Migration is empty"):
         discover_migrations(tmp_path)
-
 
 
 def test_migration_history_is_private_to_supabase_api_roles():
@@ -66,15 +65,14 @@ def test_applied_history_must_be_a_sequential_prefix():
         _pending(migrations, history)
 
 
-
 def test_checksum_is_stable_across_windows_and_unix_line_endings(tmp_path: Path):
     unix_dir = tmp_path / "unix"
     windows_dir = tmp_path / "windows"
     unix_dir.mkdir()
     windows_dir.mkdir()
-    sql = "CREATE TABLE example (id INTEGER);\n"
+    sql = "CREATE TABLE example (id INTEGER);\\n"
     (unix_dir / "001_initial.sql").write_bytes(sql.encode("utf-8"))
-    (windows_dir / "001_initial.sql").write_bytes(sql.replace("\n", "\r\n").encode("utf-8"))
+    (windows_dir / "001_initial.sql").write_bytes(sql.replace("\\n", "\\r\\n").encode("utf-8"))
 
     unix_migration = discover_migrations(unix_dir)[0]
     windows_migration = discover_migrations(windows_dir)[0]
@@ -82,9 +80,26 @@ def test_checksum_is_stable_across_windows_and_unix_line_endings(tmp_path: Path)
     assert unix_migration.sql == windows_migration.sql
 
 
-
 def test_applied_migration_missing_from_checkout_is_rejected():
     migrations = [Migration("001", "001_initial.sql", "a" * 64, "SELECT 1;")]
     history = {"002": ("002_removed.sql", "b" * 64)}
     with pytest.raises(MigrationError, match="missing from this checkout"):
         _pending(migrations, history)
+
+
+def test_foreign_key_index_migration_covers_all_unindexed_constraints():
+    migration = Path(__file__).parents[1] / "migrations" / "002_index_foreign_keys.sql"
+    sql = migration.read_text(encoding="utf-8").lower()
+    expected = {
+        "research_topics_source_id_idx": "research_topics(source_id)",
+        "case_evidence_case_id_idx": "case_evidence(case_id)",
+        "case_evidence_source_id_idx": "case_evidence(source_id)",
+        "content_items_topic_id_idx": "content_items(topic_id)",
+        "publishing_logs_content_id_idx": "publishing_logs(content_id)",
+        "publishing_logs_queue_id_idx": "publishing_logs(queue_id)",
+        "automation_errors_run_id_idx": "automation_errors(run_id)",
+        "usage_events_run_id_idx": "usage_events(run_id)",
+    }
+    for index_name, table_column in expected.items():
+        assert f"create index if not exists {index_name}" in sql
+        assert f"on {table_column}" in sql
