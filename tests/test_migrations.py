@@ -28,7 +28,7 @@ def test_discover_migrations_rejects_unversioned_sql(tmp_path: Path):
 
 
 def test_discover_migrations_rejects_empty_file(tmp_path: Path):
-    (tmp_path / "001_empty.sql").write_text("  \\n", encoding="utf-8")
+    (tmp_path / "001_empty.sql").write_text("  \n", encoding="utf-8")
     with pytest.raises(MigrationError, match="Migration is empty"):
         discover_migrations(tmp_path)
 
@@ -70,9 +70,9 @@ def test_checksum_is_stable_across_windows_and_unix_line_endings(tmp_path: Path)
     windows_dir = tmp_path / "windows"
     unix_dir.mkdir()
     windows_dir.mkdir()
-    sql = "CREATE TABLE example (id INTEGER);\\n"
+    sql = "CREATE TABLE example (id INTEGER);\n"
     (unix_dir / "001_initial.sql").write_bytes(sql.encode("utf-8"))
-    (windows_dir / "001_initial.sql").write_bytes(sql.replace("\\n", "\\r\\n").encode("utf-8"))
+    (windows_dir / "001_initial.sql").write_bytes(sql.replace("\n", "\r\n").encode("utf-8"))
 
     unix_migration = discover_migrations(unix_dir)[0]
     windows_migration = discover_migrations(windows_dir)[0]
