@@ -1,6 +1,6 @@
 # PROJECT_STATE — ردپای حقیقت
 
-Last updated: 2026-12-07 (post-PR #15 verified final checkpoint)
+Last updated: 2026-12-10 (live backup workflow checkpoint)
 
 ## Mission
 Build a no-VPS, zero-cost-first automation system for bilingual educational Instagram content about digital safety and online fraud prevention. Keep private case materials private, never invent facts, and do not automatically publish allegations or identifying details.
@@ -9,7 +9,7 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Repository: https://github.com/moeinmehrabanstarboy/instagram-automation
 - Visibility: Public
 - Default and scheduled execution branch: `main`.
-- Active integration branch: `development`, fast-forward synchronized to `main` at `d441392895623ab6330c982b4c94c8750ee73e7a` after all reviewed changes were merged.
+- Active integration branch: `development`, currently synchronized with `main` at `012abcc921a8d216d4ecb8437ea9dc4b2f3a9eed`; all new development must remain on short-lived branches from `development` and merge back through reviewed PRs.
 - Work on this repository is separate from Lenya.
 - Recovered source ZIP was uploaded and successfully imported. The one-time import workflow was deleted after success.
 - Imported source commit: `3bd6341f6def5dd7d37b1aa212fdd72a8261416b`
@@ -60,7 +60,15 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - Python compile, JavaScript syntax and heuristic public repository scanner: passed.
 - Local network/DNS was unavailable, so installing fresh tooling (including Ruff) locally was not possible.
 
-### Latest verified code checkpoint (2026-12-07)
+### Latest verified code checkpoint (2026-12-07; source baseline)
+
+### Live operational checkpoint (2026-12-10)
+- `main` and `development` currently point to `012abcc921a8d216d4ecb8437ea9dc4b2f3a9eed`; no open pull requests were observed at the checkpoint.
+- The owner reports creating all four backup GitHub Secrets: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `BACKUP_ENCRYPTION_PASSPHRASE`. Secret values are intentionally not readable and must never be requested in chat.
+- Encrypted PostgreSQL backup workflow run `48434423882`, latest attempt 3, completed with failure at **Validate backup configuration**. The runner emitted the non-secret diagnostic `BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters`; the dump/encrypt/upload step was skipped. Therefore no backup snapshot was created or verified by that run.
+- The owner was asked to update `BACKUP_ENCRYPTION_PASSPHRASE` to a newly generated random value of at least 32 characters and store it safely outside GitHub. No confirmation of that change has yet been received as of this checkpoint. Do not rerun the workflow until the owner confirms the update; never ask them to disclose the value.
+- `SUPABASE_URL` and `DATABASE_URL` passed their earlier validation gates in the latest attempt before passphrase validation failed; the private Storage bucket metadata check was not reached, so bucket privacy/access remains unverified by the backup workflow.
+- Content pipeline and interrupted-run recovery workflows were observed successful in the latest listed runs. These do not prove live Instagram publishing; publishing remains disabled.
 - Final `main` and `development` head: `05ca523ae4d4fa7a9e5c4a00ba5c380d1d22abf6`; both branches are identical after PR #15.
 - main CI run `47882469719` and dependency audit `47882469961`: **PASS**; Python suite **185 passed, 0 failed, 0 skipped**; coverage **74%**; Cloudflare Worker suite **18 passed, 0 failed**.
 - Main dependency audit `47875692898` and development audit `47875667477`: **PASS**; `pip-audit` and public-repository secret scan passed.
@@ -77,13 +85,13 @@ Build a no-VPS, zero-cost-first automation system for bilingual educational Inst
 - The 2026-12-06 baseline (`b7b2001`) and its earlier CI runs are retained here as historical records only; the authoritative current result is the post-merge `main` checkpoint above.
 
 ## External provider readiness (last owner-reported state)
-- Supabase project: `created` (owner-reported); region `West EU (Ireland)`; dashboard access confirmed. GitHub connection secrets, Storage buckets and live database connection are not yet independently verified.
+- Supabase project: active/healthy in the connected project inspection; region `eu-west-1` (West EU). Owner reports all four backup Secrets exist in GitHub, but their values are not visible. The live backup workflow has not yet verified the private bucket because validation stops at passphrase length.
 - Direct ChatGPT-to-Supabase authentication: currently blocked by `Access from your region is restricted`; development uses GitHub Actions and versioned SQL migrations instead.
 - Cloudflare: `account_only`; no Worker deployment or Cloudflare API credentials have been verified.
 - AI provider: `not_created`
 - Instagram account: `not_created`
 - Cost policy: `zero`
-The Supabase project exists, but no GitHub database/backup Secrets, Storage Buckets, live database connection, Worker deployment or Instagram publishing connection has been verified. The last backup workflow run failed in its configuration-validation step because `DATABASE_URL`, `SUPABASE_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` were empty in the runner; no database dump or upload was attempted.
+The Supabase project is active/healthy. The owner reports that the four backup Secrets have been created, but no Secret values are visible to the assistant. The latest backup workflow run failed because `BACKUP_ENCRYPTION_PASSPHRASE` did not meet the 32-character minimum; the dump/upload step did not run. Private bucket access, successful backup creation and restore verification remain unconfirmed. Cloudflare Worker deployment and Instagram publishing connection remain unverified.
 
 ## Security and operational guardrails
 - `PUBLISH_ENABLED=false` and `DRY_RUN=true` remain the defaults.
@@ -95,13 +103,14 @@ The Supabase project exists, but no GitHub database/backup Secrets, Storage Buck
 - Never send private victim evidence or identifying case data to an AI provider whose data handling is not approved.
 
 ## Remaining work
-1. Confirm the GitHub Secrets and both Supabase Storage buckets, then perform a live read-only connectivity/preflight check. No Secret values should be shared in chat or committed to the repository.
-2. Verify a current encrypted backup and review the live database schema before any migration apply; the migration workflow is available on `main` but must remain check-only until those safeguards are confirmed.
-3. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
-4. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
-5. Configure the GitHub App and Cloudflare credentials; the updated Deploy Cloudflare Workers workflow now provisions each Worker’s runtime secrets automatically after deployment.
-6. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
-7. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
-8. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
+1. Owner must update `BACKUP_ENCRYPTION_PASSPHRASE` to a securely generated random value of at least 32 characters and confirm completion without sharing it; then rerun and inspect the backup workflow. No Secret values should be shared in chat or committed to the repository.
+2. Confirm both Supabase Storage buckets and perform a live read-only connectivity/preflight check; backup workflow must verify the private bucket before any backup can be considered successful.
+3. Verify a current encrypted backup and review the live database schema before any migration apply; the migration workflow is available on `main` but must remain check-only until those safeguards are confirmed.
+4. Run **Apply versioned PostgreSQL migrations** from `main` in check-only mode first; only after checking its output and the backup may the authorized owner set both confirmation inputs to true.
+5. Review migration adoption for any pre-existing schema before applying to the live Supabase database; CI covers a fresh PostgreSQL 16 database, while the real project has not yet been connected.
+6. Configure the GitHub App and Cloudflare credentials; the updated Deploy Cloudflare Workers workflow now provisions each Worker’s runtime secrets automatically after deployment.
+7. Decide whether an optional AI provider is needed after reviewing current free quota and data-retention terms.
+8. Connect an eligible Instagram Professional account using official Meta APIs and required permissions.
+9. Run live read-only preflight and Dry Run, then one controlled test post with explicit owner approval; verify returned media ID, permalink, and Insights.
 
 Do not claim production readiness, autonomous posting, backup success or live integrations until their respective real-service checks succeed.
